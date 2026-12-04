@@ -1051,10 +1051,10 @@
 
         if (navigator.clipboard && navigator.clipboard.writeText) {
           await navigator.clipboard.writeText(jsonStr);
-          setTransferStatus("テキストエリアに出力し、クリップボードにコピーしました！");
+          setTransferStatus("テキストエリアに出力し、クリップボードにコピーしました！Gmailの下書きに貼り付けて、スマホ側での操作をしましょう。");
         } else {
           document.execCommand("copy");
-          setTransferStatus("テキストエリアに出力し、コピーしました！");
+          setTransferStatus("テキストエリアに出力し、コピーしました！Gmailの下書きに貼り付けて、スマホ側での操作をしましょう。");
         }
       } catch (err) {
         setTransferStatus("コピーに失敗しました。テキストエリアから手動でコピーしてください。", true);
