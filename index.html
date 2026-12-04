@@ -233,6 +233,51 @@
       background-color: #eedbe0;
     }
 
+    /* データ移行エリア */
+    .transfer-box {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 2px dashed var(--border-color);
+    }
+
+    .transfer-title {
+      font-size: 0.92rem;
+      font-weight: bold;
+      color: var(--text-main);
+      margin-bottom: 8px;
+    }
+
+    .transfer-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .btn-transfer {
+      padding: 10px 14px;
+      font-size: 0.92rem;
+    }
+
+    .transfer-textarea {
+      width: 100%;
+      min-height: 84px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border-color);
+      padding: 10px;
+      font-size: 0.85rem;
+      font-family: monospace;
+      resize: vertical;
+      background: #fffcfd;
+      color: var(--text-main);
+    }
+
+    .transfer-msg {
+      margin-top: 6px;
+      font-size: 0.85rem;
+      font-weight: bold;
+    }
+
     /* クイズ画面上部メタ情報 */
     .quiz-meta-bar {
       display: flex;
@@ -619,6 +664,25 @@
         この条件でクイズを始める
       </button>
 
+      <!-- 端末間データ移行（コピー＆貼り付け復元） -->
+      <div class="transfer-box" id="transfer-box">
+        <div class="transfer-title">学習データ移行（メモ・不正解・★要確認）</div>
+        <div class="transfer-buttons">
+          <button type="button" class="btn btn-secondary btn-transfer" id="btn-copy-data">
+            データをコピー
+          </button>
+          <button type="button" class="btn btn-secondary btn-transfer" id="btn-restore-data">
+            データを貼り付け復元
+          </button>
+        </div>
+        <textarea
+          id="transfer-textarea"
+          class="transfer-textarea"
+          placeholder="「データをコピー」を押すとここにデータが出ます。別端末に復元するときはここにデータを貼り付けて「データを貼り付け復元」を押してください。"
+        ></textarea>
+        <div class="transfer-msg" id="transfer-msg"></div>
+      </div>
+
       <div class="data-status" id="data-status"></div>
     </section>
 
@@ -892,6 +956,11 @@
     const btnStart = document.getElementById("btn-start");
     const dataStatus = document.getElementById("data-status");
 
+    const btnCopyData = document.getElementById("btn-copy-data");
+    const btnRestoreData = document.getElementById("btn-restore-data");
+    const transferTextarea = document.getElementById("transfer-textarea");
+    const transferMsg = document.getElementById("transfer-msg");
+
     let selectedMode = "all";
 
     // 初期化処理
@@ -966,6 +1035,53 @@
         resumeBox.classList.add("hidden");
       }
     }
+
+    // データ移行（コピー＆貼り付け復元）
+    function setTransferStatus(text, isError = false) {
+      transferMsg.textContent = text;
+      transferMsg.style.color = isError ? "#b73347" : "#1f6e48";
+    }
+
+    btnCopyData.addEventListener("click", async () => {
+      try {
+        const jsonStr = JSON.stringify(userStats, null, 2);
+        transferTextarea.value = jsonStr;
+        transferTextarea.focus();
+        transferTextarea.select();
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(jsonStr);
+          setTransferStatus("テキストエリアに出力し、クリップボードにコピーしました！");
+        } else {
+          document.execCommand("copy");
+          setTransferStatus("テキストエリアに出力し、コピーしました！");
+        }
+      } catch (err) {
+        setTransferStatus("コピーに失敗しました。テキストエリアから手動でコピーしてください。", true);
+      }
+    });
+
+    btnRestoreData.addEventListener("click", () => {
+      const rawText = transferTextarea.value.trim();
+      if (!rawText) {
+        setTransferStatus("復元するデータをテキストエリアに貼り付けてください。", true);
+        return;
+      }
+
+      try {
+        const parsed = JSON.parse(rawText);
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+          throw new Error("形式が正しくありません。");
+        }
+
+        userStats = parsed;
+        saveUserStats();
+        updateModeCounts();
+        setTransferStatus("学習データを復元しました！");
+      } catch (err) {
+        setTransferStatus("データの読み込みに失敗しました。コピーした内容が途中で切れていないか確認してください。", true);
+      }
+    });
 
     // イベント登録（ホーム画面）
     subjectSelect.addEventListener("change", () => {
