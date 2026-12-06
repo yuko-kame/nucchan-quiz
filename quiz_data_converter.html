@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ぬっちゃんクイズ データ変換ツール（quiz_data_converter.html）</title>
+  <title>ぬっちゃんクイズ データ変換ツール</title>
   <style>
     :root {
       --bg: #fffaf4;
@@ -123,7 +123,6 @@
       font-size: 0.92rem;
       font-weight: 700;
       cursor: pointer;
-      transition: opacity 0.15s ease;
     }
 
     button:hover { opacity: 0.9; }
@@ -206,7 +205,7 @@
       margin-top: 10px;
       padding: 10px 12px;
       border-radius: 8px;
-      background: rgba(255, 255, 255, 0.75);
+      background: rgba(255, 255, 255, 0.8);
       border: 1px dashed currentColor;
       font-size: 0.82rem;
     }
@@ -285,7 +284,7 @@
     (function () {
       "use strict";
 
-      const el = {
+      var el = {
         pattern: document.getElementById("patternSelect"),
         sourcePdf: document.getElementById("sourcePdfInput"),
         subject: document.getElementById("subjectInput"),
@@ -302,347 +301,299 @@
         copyBtn: document.getElementById("copyBtn")
       };
 
-      function toHalfWidthDigits(str) {
-        return String(str).replace(/[０-９]/g, (ch) =>
-          String.fromCharCode(ch.charCodeAt(0) - 0xfee0)
-        );
+      function toHalfDigits(str) {
+        return String(str || "").replace(/[０-９]/g, function (c) {
+          return String.fromCharCode(c.charCodeAt(0) - 65248);
+        });
       }
 
-      // 前後の空白や特殊空白（\u00a0, \u3000等）をトリム
-      function normalizeLineEndsAndSpaces(line) {
-        return String(line || "")
-          .replace(/\u00a0|\u3000/g, " ")
-          .trim();
+      function cleanLine(line) {
+        return String(line || "").replace(/[\u00a0\u3000]/g, " ").trim();
       }
 
-      el.sourcePdf.addEventListener("input", () => {
-        const val = el.sourcePdf.value;
-        const mOut =
-          val.match(/第?\s*([0-9０-９]+)\s*回/i) ||
-          val.match(/out(?:put)?\s*[_-]?([0-9０-９]+)/i);
-        if (mOut) {
-          const num = toHalfWidthDigits(mOut[1]);
-          el.roundTag.value = "out" + num;
+      function safeSlug(str, fallback) {
+        var s = String(str || "").trim().replace(/[^a-zA-Z0-9_-]/g, "_");
+        return s || fallback;
+      }
+
+      function updateFileName() {
+        var c = safeSlug(el.subjectCode.value, "item");
+        var r = safeSlug(el.roundTag.value, "out1");
+        el.fileName.value = "data_" + c + "_" + r + ".js";
+      }
+
+      el.sourcePdf.addEventListener("input", function () {
+        var v = el.sourcePdf.value;
+        var m = v.match(/第?\s*([0-9０-９]+)\s*回/) || v.match(/out(?:put)?\s*[_-]?([0-9０-９]+)/i);
+        if (m) {
+          el.roundTag.value = "out" + toHalfDigits(m[1]);
         }
-        updateDefaultFileName();
+        updateFileName();
       });
 
-      el.subjectCode.addEventListener("input", updateDefaultFileName);
-      el.roundTag.addEventListener("input", updateDefaultFileName);
+      el.subjectCode.addEventListener("input", updateFileName);
+      el.roundTag.addEventListener("input", updateFileName);
 
-      function updateDefaultFileName() {
-        const subjCode = (el.subjectCode.value.trim() || "item").replace(/[^a-zA-Z0-9_-]/g, "");
-        const tag = (el.roundTag.value.trim() || "out1").replace(/[^a-zA-Z0-9_-]/g, "");
-        el.fileName.value = "data_" + subjCode + "_" + tag + ".js";
+      function isFooterLine(line) {
+        var t = cleanLine(line);
+        return /無断での本テキストの再販売|無断複製|管理コード/.test(t);
       }
 
-      // 章・節見出し判定（末尾の問題数数字を削って見出し文字列を返す）
-      function parseChapterHeading(line) {
-        const trimmed = normalizeLineEndsAndSpaces(line);
-        const isChapterOrSection =
-          /^(【?\s*第[0-9０-９一二三四五六七八九十百]+(章|節|編|款)\b)/.test(trimmed);
-
-        if (!isChapterOrSection) return null;
-
-        let cleaned = trimmed
-          .replace(/[】\]]\s*[0-9０-９]+\s*$/, (m) =>
-            m.startsWith("】") || m.startsWith("]") ? m[0] : ""
-          )
-          .replace(/\s+[0-9０-９]+\s*$/, "")
-          .replace(/([章節編款])\s*[0-9０-９]+\s*$/, "$1")
-          .trim();
-
-        return cleanJapaneseSpacing(cleaned);
-      }
-
-      // 問題番号単独行判定（1〜3桁の数字、または「問1」等の単独行）
-      // ※ページ番号や章節末尾の数字は、事前に見出し判定やフッター判定で処理する
-      function parseQuestionNumberLine(line) {
-        const trimmed = normalizeLineEndsAndSpaces(line);
-        const m = trimmed.match(/^(?:問\s*)?([0-9０-９]{1,3})$/);
-        if (m) {
-          return toHalfWidthDigits(m[1]).padStart(3, "0");
-        }
-        return null;
-      }
-
-      // 単独行の定型ノイズ判定
-      // 直前がフッター行だった場合の「3」「4」などのページ番号も除去する
-      function isNoiseLine(line, prevWasFooter) {
-        const trimmed = normalizeLineEndsAndSpaces(line);
-        if (!trimmed) return true;
-        if (trimmed === "□□□") return true;
-
-        // フッター固定文言・管理コード
-        if (/無断での本テキストの再販売|無断複製|管理コード\s*[:：]/.test(trimmed)) {
-          return true;
-        }
-
-        // フッター直後のページ番号単独行（例：3、4、5）
-        if (prevWasFooter && /^[0-9０-９]{1,3}$/.test(trimmed)) {
-          return true;
-        }
-
-        // ランダム英数字ID単独行（例：XNcBVBiAYG2）
-        if (/^[A-Za-z0-9_-]{7,}$/.test(trimmed) && /[A-Za-z]/.test(trimmed) && /[0-9]/.test(trimmed)) {
-          return true;
-        }
-
+      function isNoiseLine(line, prevFooter) {
+        var t = cleanLine(line);
+        if (!t) return true;
+        if (t === "□□□") return true;
+        if (isFooterLine(t)) return true;
+        if (prevFooter && /^[0-9０-９]{1,3}$/.test(t)) return true;
+        if (/^[A-Za-z0-9_-]{7,}$/.test(t) && /[A-Za-z]/.test(t) && /[0-9]/.test(t)) return true;
         return false;
       }
 
-      function isFooterLine(line) {
-        const trimmed = normalizeLineEndsAndSpaces(line);
-        return /無断での本テキストの再販売|無断複製|管理コード\s*[:：]/.test(trimmed);
+      function parseChapter(line) {
+        var t = cleanLine(line);
+        if (!/^(【?\s*第[0-9０-９一二三四五六七八九十百]+(章|節|編|款))/.test(t)) {
+          return null;
+        }
+        t = t.replace(/[】\]]\s*[0-9０-９]+\s*$/, function (m) {
+          return (m.indexOf("】") !== -1) ? "】" : "]";
+        });
+        t = t.replace(/\s+[0-9０-９]+\s*$/, "");
+        t = t.replace(/([章節編款])\s*[0-9０-９]+\s*$/, "$1");
+        return cleanSpacing(t);
       }
 
-      // 日本語間の不要な半角スペースを整える（法令番号・英数字は極力保持）
-      function cleanJapaneseSpacing(text) {
-        if (!text) return "";
-        let s = String(text)
-          .replace(/\u00a0|\u3000/g, " ")
-          .replace(/\r\n/g, "\n")
-          .replace(/\r/g, "\n");
+      function parseQNum(line) {
+        var t = cleanLine(line);
+        var m = t.match(/^(?:問\s*)?([0-9０-９]{1,3})$/);
+        if (!m) return null;
+        var h = toHalfDigits(m[1]);
+        while (h.length < 3) h = "0" + h;
+        return h;
+      }
 
-        // 文中の □□□ も掃除
+      function cleanSpacing(raw) {
+        if (!raw) return "";
+        var s = String(raw).replace(/[\u00a0\u3000]/g, " ").replace(/\r\n?/g, "\n");
         s = s.replace(/□□□/g, "");
-
-        // 日本語文字間の改行はそのままつなぐ
         s = s.replace(/([^\x00-\x7F])\n([^\x00-\x7F])/g, "$1$2");
         s = s.replace(/\n+/g, " ");
 
-        // 「法別表第 1」「平 11.3.31 基発 168 号」のような公文書表記は一時保護
-        const protectedTokens = [];
-        s = s.replace(
-          /(?:法別表第\s*\d+|(?:明|大|昭|平|令)\s*\d{1,2}\.\d{1,2}\.\d{1,2}(?:\s*[A-Za-z一-龥ぁ-んァ-ヶ]+\s*\d+\s*号)?)/g,
-          (tok) => {
-            const idx = protectedTokens.length;
-            protectedTokens.push(tok.replace(/\s+/g, " "));
-            return "___TOK" + idx + "___";
-          }
-        );
-
-        // 全角・半角文字の間の余分な半角スペースを削除
+        // 全角文字間の余分な半角スペースを削除
         s = s.replace(/([^\x00-\x7F])\s+([^\x00-\x7F])/g, "$1$2");
         s = s.replace(/([^\x00-\x7F])\s+([A-Za-z0-9])/g, "$1$2");
         s = s.replace(/([A-Za-z0-9])\s+([^\x00-\x7F])/g, "$1$2");
-
-        s = s.replace(/\s{2,}/g, " ").trim();
-        s = s.replace(/___TOK(\d+)___/g, (_, idx) => protectedTokens[Number(idx)] || "");
-
+        s = s.replace(/\s{2,}/g, " ");
         return s.trim();
       }
 
-      // 解説テキストから先頭の ○ / × と本文を分離
-      function splitAnswerAndExplanation(rawExpl) {
-        const cleaned = cleanJapaneseSpacing(rawExpl);
-        const m = cleaned.match(/^([○×◯✕✖])\s*(.*)$/);
-        if (m) {
-          let mark = m[1];
-          if (mark === "◯") mark = "○";
-          if (mark === "✕" || mark === "✖") mark = "×";
-          return {
-            answer: mark,
-            explanation: m[2].trim()
-          };
+      function splitAnsExpl(rawExpl) {
+        var c = cleanSpacing(rawExpl);
+        var m = c.match(/^([○×◯✕✖])\s*(.*)$/);
+        if (!m) {
+          return { answer: "？", explanation: c };
         }
-        return {
-          answer: "？",
-          explanation: cleaned
-        };
+        var mark = m[1];
+        if (mark === "◯") mark = "○";
+        if (mark === "✕" || mark === "✖") mark = "×";
+        return { answer: mark, explanation: cleanLine(m[2]) };
       }
 
-      // OUTPUT型パーサ
-      function parseOutputPattern(rawText, meta) {
-        const rawLines = String(rawText || "")
-          .replace(/\r\n/g, "\n")
-          .replace(/\r/g, "\n")
-          .split("\n");
+      function parseOutput(rawText, meta) {
+        var lines = String(rawText || "").replace(/\r\n?/g, "\n").split("\n");
+        var chapter = "";
+        var mode = "q";
+        var block = [];
+        var expIdx = 0;
+        var prevFooter = false;
+        var out = [];
 
-        let currentChapter = "";
-        let mode = "question"; // "question" | "explanation"
-        let currentBlock = [];
-        let explainIndex = 0;
-        let prevWasFooter = false;
-        const finishedItems = [];
-
-        const diagnostics = {
-          totalLines: rawLines.length,
-          nonEmptyLines: 0,
-          detectedNumbers: [],
-          sampleLines: []
+        var diag = {
+          totalLines: lines.length,
+          nonEmpty: 0,
+          nums: [],
+          samples: []
         };
 
-        for (let i = 0; i < rawLines.length; i++) {
-          const rawLine = rawLines[i];
-          const norm = normalizeLineEndsAndSpaces(rawLine);
+        var i, line, norm, footerNow, ch, num, idx, parsed, item;
+
+        for (i = 0; i < lines.length; i++) {
+          norm = cleanLine(lines[i]);
           if (norm) {
-            diagnostics.nonEmptyLines++;
-            if (diagnostics.sampleLines.length < 8) {
-              diagnostics.sampleLines.push((i + 1) + "行目: " + norm.slice(0, 45));
+            diag.nonEmpty++;
+            if (diag.samples.length < 8) {
+              diag.samples.push((i + 1) + "行目: " + norm.slice(0, 45));
             }
           }
         }
 
-        function flushBlock() {
-          for (const item of currentBlock) {
-            const qText = cleanJapaneseSpacing(item.questionLines.join("\n"));
-            const eRaw = item.explanationLines.join("\n");
-            const { answer, explanation } = splitAnswerAndExplanation(eRaw);
-            finishedItems.push({
-              num: item.num,
-              chapter: item.chapter || "",
-              question: qText,
-              answer,
-              explanation,
-              hasExplanation: item.hasExplanation
+        function flush() {
+          var k, b, qStr, eStr, pair;
+          for (k = 0; k < block.length; k++) {
+            b = block[k];
+            qStr = cleanSpacing(b.qLines.join("\n"));
+            eStr = b.eLines.join("\n");
+            pair = splitAnsExpl(eStr);
+            out.push({
+              num: b.num,
+              chapter: b.chapter,
+              question: qStr,
+              answer: pair.answer,
+              explanation: pair.explanation,
+              hasExp: b.hasExp
             });
           }
-          currentBlock = [];
-          explainIndex = 0;
-          mode = "question";
+          block = [];
+          expIdx = 0;
+          mode = "q";
         }
 
-        for (const rawLine of rawLines) {
-          const footerHere = isFooterLine(rawLine);
-
-          if (isNoiseLine(rawLine, prevWasFooter)) {
-            prevWasFooter = footerHere;
+        for (i = 0; i < lines.length; i++) {
+          line = lines[i];
+          footerNow = isFooterLine(line);
+          if (isNoiseLine(line, prevFooter)) {
+            prevFooter = footerNow;
             continue;
           }
-          prevWasFooter = footerHere;
+          prevFooter = footerNow;
 
-          const chapterHeading = parseChapterHeading(rawLine);
-          if (chapterHeading !== null) {
-            if (mode === "explanation" && currentBlock.length > 0) {
-              flushBlock();
+          ch = parseChapter(line);
+          if (ch !== null) {
+            if (mode === "e" && block.length > 0) {
+              flush();
             }
-            currentChapter = chapterHeading;
+            chapter = ch;
             continue;
           }
 
-          const qNum = parseQuestionNumberLine(rawLine);
-          if (qNum !== null) {
-            diagnostics.detectedNumbers.push(qNum);
-
-            if (mode === "question") {
-              const existingIdx = currentBlock.findIndex(
-                (it) => it.num === qNum && !it.hasExplanation
-              );
-              if (existingIdx !== -1) {
-                mode = "explanation";
-                explainIndex = existingIdx;
-                currentBlock[explainIndex].hasExplanation = true;
+          num = parseQNum(line);
+          if (num !== null) {
+            diag.nums.push(num);
+            if (mode === "q") {
+              idx = -1;
+              for (var a = 0; a < block.length; a++) {
+                if (block[a].num === num && !block[a].hasExp) {
+                  idx = a;
+                  break;
+                }
+              }
+              if (idx !== -1) {
+                mode = "e";
+                expIdx = idx;
+                block[expIdx].hasExp = true;
               } else {
-                currentBlock.push({
-                  num: qNum,
-                  chapter: currentChapter,
-                  questionLines: [],
-                  explanationLines: [],
-                  hasExplanation: false
+                block.push({
+                  num: num,
+                  chapter: chapter,
+                  qLines: [],
+                  eLines: [],
+                  hasExp: false
                 });
               }
             } else {
-              const matchingIdx = currentBlock.findIndex(
-                (it) => it.num === qNum && !it.hasExplanation
-              );
-              if (matchingIdx !== -1) {
-                explainIndex = matchingIdx;
-                currentBlock[explainIndex].hasExplanation = true;
+              idx = -1;
+              for (var bIdx = 0; bIdx < block.length; bIdx++) {
+                if (block[bIdx].num === num && !block[bIdx].hasExp) {
+                  idx = bIdx;
+                  break;
+                }
+              }
+              if (idx !== -1) {
+                expIdx = idx;
+                block[expIdx].hasExp = true;
               } else {
-                flushBlock();
-                currentBlock.push({
-                  num: qNum,
-                  chapter: currentChapter,
-                  questionLines: [],
-                  explanationLines: [],
-                  hasExplanation: false
+                flush();
+                block.push({
+                  num: num,
+                  chapter: chapter,
+                  qLines: [],
+                  eLines: [],
+                  hasExp: false
                 });
               }
             }
             continue;
           }
 
-          if (mode === "question") {
-            if (currentBlock.length > 0) {
-              currentBlock[currentBlock.length - 1].questionLines.push(rawLine);
+          if (mode === "q") {
+            if (block.length > 0) {
+              block[block.length - 1].qLines.push(line);
             }
           } else {
-            if (currentBlock[explainIndex]) {
-              currentBlock[explainIndex].explanationLines.push(rawLine);
+            if (block[expIdx]) {
+              block[expIdx].eLines.push(line);
             }
           }
         }
 
-        if (currentBlock.length > 0) {
-          flushBlock();
+        if (block.length > 0) {
+          flush();
         }
 
-        const usedIds = new Map();
-        const prefix = [meta.subjectCode || "item", meta.roundTag || "out1"]
-          .join("_")
-          .replace(/[^a-zA-Z0-9_-]/g, "_");
+        var used = {};
+        var prefix = safeSlug(meta.subjectCode, "item") + "_" + safeSlug(meta.roundTag, "out1");
+        var finalItems = [];
 
-        const items = finishedItems.map((it) => {
-          let baseId = prefix + "_" + it.num;
-          const count = (usedIds.get(baseId) || 0) + 1;
-          usedIds.set(baseId, count);
-          const finalId = count === 1 ? baseId : baseId + "_" + count;
+        for (i = 0; i < out.length; i++) {
+          item = out[i];
+          var baseId = prefix + "_" + item.num;
+          var cnt = (used[baseId] || 0) + 1;
+          used[baseId] = cnt;
+          var id = (cnt === 1) ? baseId : (baseId + "_" + cnt);
 
-          return {
-            id: finalId,
+          finalItems.push({
+            id: id,
             subject: meta.subject,
-            chapter: it.chapter,
+            chapter: item.chapter,
             sourcePdf: meta.sourcePdf,
-            question: it.question,
-            answer: it.answer,
-            explanation: it.explanation,
+            question: item.question,
+            answer: item.answer,
+            explanation: item.explanation,
             initialMemo: "",
-            _hasExplanation: it.hasExplanation
+            _hasExp: item.hasExp
+          });
+        }
+
+        return { items: finalItems, diag: diag };
+      }
+
+      function makeJs(items) {
+        var head = "// 自動生成データ（quiz_data_converter.html）\nwindow.QUIZ_DATA_LIST = window.QUIZ_DATA_LIST || [];\n\n";
+        var parts = [];
+        for (var i = 0; i < items.length; i++) {
+          var x = items[i];
+          var obj = {
+            id: x.id,
+            subject: x.subject,
+            chapter: x.chapter,
+            sourcePdf: x.sourcePdf,
+            question: x.question,
+            answer: x.answer,
+            explanation: x.explanation,
+            initialMemo: x.initialMemo
           };
-        });
-
-        return { items, diagnostics };
+          parts.push("window.QUIZ_DATA_LIST.push(" + JSON.stringify(obj, null, 2) + ");");
+        }
+        return head + parts.join("\n\n") + (parts.length ? "\n" : "");
       }
 
-      function buildJsCode(items) {
-        const header =
-          "// 自動生成データ（quiz_data_converter.html）\n" +
-          "window.QUIZ_DATA_LIST = window.QUIZ_DATA_LIST || [];\n\n";
-
-        const body = items
-          .map((item) => {
-            const payload = {
-              id: item.id,
-              subject: item.subject,
-              chapter: item.chapter,
-              sourcePdf: item.sourcePdf,
-              question: item.question,
-              answer: item.answer,
-              explanation: item.explanation,
-              initialMemo: item.initialMemo
-            };
-            return "window.QUIZ_DATA_LIST.push(" + JSON.stringify(payload, null, 2) + ");";
-          })
-          .join("\n\n");
-
-        return header + body + (body ? "\n" : "");
+      function esc(str) {
+        return String(str || "")
+          .replace(/&/g, "&")
+          .replace(/</g, "<")
+          .replace(/>/g, ">")
+          .replace(/"/g, """);
       }
 
-      function renderAuditAndPreview(items, diagnostics) {
+      function renderResult(items, diag) {
         el.previewList.innerHTML = "";
 
         if (!items.length) {
-          const diagHtml =
+          var diagHtml =
             "<div class='diag-box'>" +
-            "<div><strong>入力診断：</strong>全 " + diagnostics.totalLines + " 行 / 有効行数 " + diagnostics.nonEmptyLines + " 行 / 検出した番号行：" +
-            (diagnostics.detectedNumbers.length ? diagnostics.detectedNumbers.join(", ") : "なし") +
+            "<div><strong>入力診断：</strong>全 " + diag.totalLines + " 行 / 有効行数 " + diag.nonEmpty + " 行 / 検出した番号行：" +
+            (diag.nums.length ? diag.nums.join(", ") : "なし") +
             "</div>" +
-            (diagnostics.sampleLines.length
-              ? "<div><strong>先頭行サンプル：</strong><br>" +
-                diagnostics.sampleLines.map((s) => escapeHtml(s)).join("<br>") +
-                "</div>"
-              : "") +
+            (diag.samples.length ? "<div><strong>先頭行サンプル：</strong><br>" + diag.samples.map(esc).join("<br>") + "</div>" : "") +
             "</div>";
 
           el.auditBox.className = "check-box has-warn";
@@ -653,23 +604,24 @@
           return;
         }
 
-        const missingExplCount = items.filter((x) => !x._hasExplanation || !x.explanation).length;
-        const invalidAnsCount = items.filter((x) => x.answer !== "○" && x.answer !== "×").length;
-        const idSet = new Set(items.map((x) => x.id));
-        const hasDupId = idSet.size !== items.length;
+        var missExp = 0;
+        var badAns = 0;
+        var seen = {};
+        var dupId = false;
 
-        const warnings = [];
-        if (missingExplCount > 0) {
-          warnings.push("解説未紐づけ／空の項目が " + missingExplCount + " 件あります。");
-        }
-        if (invalidAnsCount > 0) {
-          warnings.push("answer が ○／× 以外（？等）の項目が " + invalidAnsCount + " 件あります。");
-        }
-        if (hasDupId) {
-          warnings.push("id の重複が検出されました。");
+        for (var i = 0; i < items.length; i++) {
+          if (!items[i]._hasExp || !items[i].explanation) missExp++;
+          if (items[i].answer !== "○" && items[i].answer !== "×") badAns++;
+          if (seen[items[i].id]) dupId = true;
+          seen[items[i].id] = true;
         }
 
-        if (warnings.length === 0) {
+        var warns = [];
+        if (missExp > 0) warns.push("解説未紐づけ／空の項目が " + missExp + " 件あります。");
+        if (badAns > 0) warns.push("answer が ○／× 以外（？等）の項目が " + badAns + " 件あります。");
+        if (dupId) warns.push("id の重複が検出されました。");
+
+        if (warns.length === 0) {
           el.auditBox.className = "check-box";
           el.auditBox.innerHTML =
             "<strong>ざっくり点検OK（全 " + items.length + " 問）</strong>" +
@@ -682,67 +634,52 @@
           el.auditBox.className = "check-box has-warn";
           el.auditBox.innerHTML =
             "<strong>要確認あり（" + items.length + " 問抽出）</strong>" +
-            "<ul class='check-list'>" +
-            warnings.map((w) => "<li>" + escapeHtml(w) + "</li>").join("") +
-            "</ul>";
+            "<ul class='check-list'>" + warns.map(function (w) { return "<li>" + esc(w) + "</li>"; }).join("") + "</ul>";
         }
 
-        items.forEach((it) => {
-          const card = document.createElement("div");
-          card.className = "preview-item";
+        for (var j = 0; j < items.length; j++) {
+          var it = items[j];
+          var div = document.createElement("div");
+          div.className = "preview-item";
+          var ansOk = (it.answer === "○" || it.answer === "×");
+          var expOk = Boolean(it._hasExp && it.explanation);
 
-          const ansOk = it.answer === "○" || it.answer === "×";
-          const explOk = Boolean(it._hasExplanation && it.explanation);
-
-          card.innerHTML =
+          div.innerHTML =
             "<div class='preview-head'>" +
-              "<span class='badge'>" + escapeHtml(it.id) + "</span>" +
-              (it.chapter ? "<span class='badge'>" + escapeHtml(it.chapter) + "</span>" : "") +
-              "<span class='badge " + (ansOk ? "ok" : "warn") + "'>正誤：" + escapeHtml(it.answer) + "</span>" +
-              "<span class='badge " + (explOk ? "ok" : "warn") + "'>" + (explOk ? "解説あり" : "解説要確認") + "</span>" +
+              "<span class='badge'>" + esc(it.id) + "</span>" +
+              (it.chapter ? "<span class='badge'>" + esc(it.chapter) + "</span>" : "") +
+              "<span class='badge " + (ansOk ? "ok" : "warn") + "'>正誤：" + esc(it.answer) + "</span>" +
+              "<span class='badge " + (expOk ? "ok" : "warn") + "'>" + (expOk ? "解説あり" : "解説要確認") + "</span>" +
             "</div>" +
-            "<div><strong>問題：</strong>" + escapeHtml(it.question) + "</div>" +
-            "<div><strong>解説：</strong>" + escapeHtml(it.explanation) + "</div>";
+            "<div><strong>問題：</strong>" + esc(it.question) + "</div>" +
+            "<div><strong>解説：</strong>" + esc(it.explanation) + "</div>";
 
-          el.previewList.appendChild(card);
-        });
+          el.previewList.appendChild(div);
+        }
       }
 
-      function escapeHtml(str) {
-        return String(str || "")
-          .replace(/&/g, "&")
-          .replace(/</g, "<")
-          .replace(/>/g, ">")
-          .replace(/"/g, """);
-      }
-
-      function runConvert() {
-        const pattern = el.pattern.value;
-        if (pattern !== "output") {
+      el.convertBtn.addEventListener("click", function () {
+        if (el.pattern.value !== "output") {
           el.auditBox.className = "check-box has-warn";
-          el.auditBox.innerHTML =
-            "<strong>未実装パターン（0問）</strong>" +
-            "<ul class='check-list'><li>現在は「OUTPUT型」に対応しています。過去10型・ツボ択一式型は順次追加予定です。</li></ul>";
+          el.auditBox.innerHTML = "<strong>未実装パターン（0問）</strong><ul class='check-list'><li>現在は「OUTPUT型」に対応しています。</li></ul>";
           el.jsOutput.value = "";
           el.previewList.innerHTML = "";
           return;
         }
 
-        const meta = {
-          subject: el.subject.value.trim() || "労働基準法",
-          subjectCode: el.subjectCode.value.trim() || "rouki",
-          roundTag: el.roundTag.value.trim() || "out1",
-          sourcePdf: el.sourcePdf.value.trim()
+        var meta = {
+          subject: cleanLine(el.subject.value) || "労働基準法",
+          subjectCode: cleanLine(el.subjectCode.value) || "rouki",
+          roundTag: cleanLine(el.roundTag.value) || "out1",
+          sourcePdf: cleanLine(el.sourcePdf.value)
         };
 
-        const { items, diagnostics } = parseOutputPattern(el.rawText.value, meta);
-        el.jsOutput.value = buildJsCode(items);
-        renderAuditAndPreview(items, diagnostics);
-      }
+        var res = parseOutput(el.rawText.value, meta);
+        el.jsOutput.value = makeJs(res.items);
+        renderResult(res.items, res.diag);
+      });
 
-      el.convertBtn.addEventListener("click", runConvert);
-
-      el.clearBtn.addEventListener("click", () => {
+      el.clearBtn.addEventListener("click", function () {
         el.rawText.value = "";
         el.jsOutput.value = "";
         el.previewList.innerHTML = "";
@@ -750,30 +687,26 @@
         el.auditBox.textContent = "入力をクリアしました。";
       });
 
-      el.downloadBtn.addEventListener("click", () => {
-        const code = el.jsOutput.value;
+      el.downloadBtn.addEventListener("click", function () {
+        var code = el.jsOutput.value;
         if (!code.trim()) return;
-        const name = (el.fileName.value.trim() || "quiz_data.js").replace(/\.js$/i, "") + ".js";
-        const blob = new Blob([code], { type: "application/javascript;charset=utf-8" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
+        var base = safeSlug(el.fileName.value.replace(/\.js$/i, ""), "quiz_data");
+        var blob = new Blob([code], { type: "application/javascript;charset=utf-8" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
         a.href = url;
-        a.download = name;
+        a.download = base + ".js";
         a.click();
         URL.revokeObjectURL(url);
       });
 
-      el.copyBtn.addEventListener("click", async () => {
+      el.copyBtn.addEventListener("click", function () {
         if (!el.jsOutput.value.trim()) return;
-        try {
-          await navigator.clipboard.writeText(el.jsOutput.value);
-          el.copyBtn.textContent = "コピーしました！";
-          setTimeout(() => {
-            el.copyBtn.textContent = "JSコードをコピー";
-          }, 1500);
-        } catch (_) {
-          el.jsOutput.select();
-          document.execCommand("copy");
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(el.jsOutput.value).then(function () {
+            el.copyBtn.textContent = "コピーしました！";
+            setTimeout(function () { el.copyBtn.textContent = "JSコードをコピー"; }, 1500);
+          });
         }
       });
     })();
