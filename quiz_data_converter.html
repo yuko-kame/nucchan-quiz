@@ -3,28 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ぬっちゃんクイズ データ変換ツール</title>
+  <title>ぬっちゃんクイズ データ変換ツール（OUTPUT型）</title>
   <style>
     :root {
       --bg: #fffaf4;
-      --card: #ffffff;
-      --ink: #2c2621;
-      --muted: #6e6259;
+      --panel: #ffffff;
+      --ink: #2b2623;
+      --muted: #6c6259;
       --accent: #e07a3f;
       --accent-ink: #ffffff;
-      --border: #eadfd3;
-      --ok-bg: #eef8f1;
-      --ok-border: #8ec9a3;
-      --ok-ink: #1e5c34;
-      --warn-bg: #fff3eb;
-      --warn-border: #f0a875;
-      --warn-ink: #8a3b08;
-      --code-bg: #231f1d;
-      --code-ink: #f8f3ed;
+      --border: #e5d8c8;
+      --soft: #fdf2e7;
     }
-
     * { box-sizing: border-box; }
-
     body {
       margin: 0;
       padding: 20px;
@@ -33,683 +24,364 @@
       color: var(--ink);
       line-height: 1.6;
     }
-
-    .container {
-      max-width: 1040px;
-      margin: 0 auto;
-    }
-
     h1 {
-      margin: 0 0 6px;
-      font-size: 1.45rem;
+      margin: 0 0 8px;
+      font-size: 1.35rem;
     }
-
-    .lead {
-      margin: 0 0 20px;
+    .sub {
+      margin: 0 0 16px;
       color: var(--muted);
       font-size: 0.92rem;
     }
-
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
     .card {
-      background: var(--card);
+      background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 18px 20px;
-      margin-bottom: 18px;
-      box-shadow: 0 2px 8px rgba(44, 38, 33, 0.04);
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(43, 38, 35, 0.04);
     }
-
-    h2 {
-      margin: 0 0 12px;
-      font-size: 1.1rem;
-      border-left: 4px solid var(--accent);
-      padding-left: 10px;
-    }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    .row {
+      display: flex;
+      flex-wrap: wrap;
       gap: 12px;
+      align-items: center;
       margin-bottom: 12px;
     }
-
     label {
-      display: block;
-      font-size: 0.85rem;
-      font-weight: 700;
-      margin-bottom: 4px;
+      font-size: 0.9rem;
+      font-weight: 600;
     }
-
-    input[type="text"],
-    select,
+    input[type="text"] {
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      min-width: 240px;
+    }
     textarea {
       width: 100%;
-      border: 1px solid #d5c6b8;
-      border-radius: 8px;
-      padding: 9px 11px;
-      font-size: 0.92rem;
-      font-family: inherit;
-      background: #fff;
-      color: var(--ink);
-    }
-
-    textarea.raw-input {
-      min-height: 240px;
-      font-family: "Consolas", "Monaco", monospace;
-      font-size: 0.85rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.88rem;
       line-height: 1.5;
+      background: #fffdfb;
+      color: var(--ink);
+      resize: vertical;
     }
-
-    textarea.js-output {
+    #inputText {
       min-height: 220px;
-      background: var(--code-bg);
-      color: var(--code-ink);
-      font-family: "Consolas", "Monaco", monospace;
-      font-size: 0.82rem;
-      line-height: 1.45;
     }
-
-    .btn-row {
+    #outputJs {
+      min-height: 280px;
+    }
+    .btn-bar {
       display: flex;
       flex-wrap: wrap;
       gap: 10px;
       margin-top: 12px;
     }
-
     button {
-      border: none;
-      border-radius: 8px;
-      padding: 10px 16px;
-      font-size: 0.92rem;
-      font-weight: 700;
+      padding: 9px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--soft);
+      color: var(--ink);
+      font-size: 0.9rem;
+      font-weight: 600;
       cursor: pointer;
     }
-
-    button:hover { opacity: 0.9; }
-
-    .btn-primary {
+    button:hover {
+      filter: brightness(0.97);
+    }
+    button.primary {
       background: var(--accent);
       color: var(--accent-ink);
+      border-color: var(--accent);
     }
-
-    .btn-secondary {
-      background: #efe5da;
-      color: var(--ink);
-    }
-
-    .check-box {
-      border-radius: 10px;
-      padding: 12px 14px;
-      margin-bottom: 14px;
-      border: 1px solid var(--ok-border);
-      background: var(--ok-bg);
-      color: var(--ok-ink);
-      font-size: 0.9rem;
-    }
-
-    .check-box.has-warn {
-      border-color: var(--warn-border);
-      background: var(--warn-bg);
-      color: var(--warn-ink);
-    }
-
-    .check-list {
-      margin: 6px 0 0;
-      padding-left: 20px;
-    }
-
-    .preview-item {
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px 14px;
-      margin-bottom: 10px;
-      background: #fffdfb;
-      font-size: 0.88rem;
-    }
-
-    .preview-head {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      margin-bottom: 6px;
-      font-weight: 700;
-    }
-
-    .badge {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 0.76rem;
-      background: #f5ece2;
-      color: var(--ink);
-    }
-
-    .badge.ok {
-      background: #d8f0e0;
-      color: #164b29;
-    }
-
-    .badge.warn {
-      background: #ffe0c9;
-      color: #873600;
-    }
-
-    .hint {
-      font-size: 0.8rem;
-      color: var(--muted);
-      margin-top: 4px;
-    }
-
-    .diag-box {
+    .status {
       margin-top: 10px;
       padding: 10px 12px;
       border-radius: 8px;
-      background: rgba(255, 255, 255, 0.8);
-      border: 1px dashed currentColor;
-      font-size: 0.82rem;
+      background: var(--soft);
+      font-size: 0.88rem;
+      white-space: pre-wrap;
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <h1>ぬっちゃんクイズ データ変換ツール</h1>
-    <p class="lead">PDF抽出テキストから <code>window.QUIZ_DATA_LIST.push(...)</code> 形式のJSデータを生成します。</p>
-
+  <div class="grid">
     <div class="card">
-      <h2>1. 変換パターンとメタ情報</h2>
-      <div class="grid-2">
-        <div>
-          <label for="patternSelect">変換パターン</label>
-          <select id="patternSelect">
-            <option value="output" selected>OUTPUT型（2027OUTテキスト等・問題→解説ブロック反復）</option>
-            <option value="kako10">過去10型（今後拡張予定）</option>
-            <option value="tsubo">ツボ択一式型（今後拡張予定）</option>
-          </select>
-        </div>
-        <div>
-          <label for="sourcePdfInput">元のPDF名（回・区分を自動提案）</label>
-          <input type="text" id="sourcePdfInput" placeholder="例：2027OUT労働基準法第1回テキスト.pdf" />
-          <div class="hint">入力すると「回・区分」を自動提案します（手入力で上書き可能）。</div>
-        </div>
+      <h1>ぬっちゃんクイズ データ変換ツール（OUTPUT型）</h1>
+      <p class="sub">PDF抽出テキストを貼り付けて、<code>window.QUIZ_DATA_LIST.push(...)</code> 形式のJSに変換します。</p>
+
+      <div class="row">
+        <label for="subjectInput">科目名（subject）：</label>
+        <input type="text" id="subjectInput" value="労働基準法" />
+
+        <label for="sourcePdfInput">資料名（sourcePdf）：</label>
+        <input type="text" id="sourcePdfInput" value="2027OUT労働基準法第1回テキスト" />
+
+        <label for="idPrefixInput">ID接頭辞：</label>
+        <input type="text" id="idPrefixInput" value="rouki_2027out1" />
       </div>
 
-      <div class="grid-2">
-        <div>
-          <label for="subjectInput">科目名（subject）</label>
-          <input type="text" id="subjectInput" value="労働基準法" />
-        </div>
-        <div>
-          <label for="subjectCodeInput">科目コード（ID接頭辞用）</label>
-          <input type="text" id="subjectCodeInput" value="rouki" />
-        </div>
-        <div>
-          <label for="roundTagInput">回・区分（out1 等）</label>
-          <input type="text" id="roundTagInput" value="out1" />
-        </div>
-        <div>
-          <label for="fileNameInput">出力ファイル名（.js）</label>
-          <input type="text" id="fileNameInput" value="data_rouki_output.js" />
-        </div>
+      <label for="inputText">元テキスト（貼り付け欄）</label>
+      <textarea id="inputText" placeholder="ここにOUTPUTテキストを貼り付けてね"></textarea>
+
+      <div class="btn-bar">
+        <button type="button" id="sampleBtn">見本テキストを入れる</button>
+        <button type="button" id="clearInputBtn">入力クリア</button>
+        <button type="button" class="primary" id="convertBtn">JSに変換する</button>
+        <button type="button" id="copyBtn">JSをコピー</button>
+        <button type="button" id="downloadBtn">.jsファイルをダウンロード</button>
       </div>
+
+      <div id="statusBox" class="status">待機中：元テキストを貼り付けて「JSに変換する」を押してください。</div>
     </div>
 
     <div class="card">
-      <h2>2. テキスト貼り付けと変換実行</h2>
-      <label for="rawTextInput">PDFからコピーしたテキスト</label>
-      <textarea id="rawTextInput" class="raw-input" placeholder="ここに労基法OUTPUT等のテキストを貼り付けてください..."></textarea>
-      <div class="btn-row">
-        <button type="button" class="btn-primary" id="convertBtn">変換する</button>
-        <button type="button" class="btn-secondary" id="clearBtn">入力クリア</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>3. 生成JSコード（ダウンロード／コピー）</h2>
-      <textarea id="jsOutput" class="js-output" readonly placeholder="ここに生成されたJSコードが表示されます..."></textarea>
-      <div class="btn-row">
-        <button type="button" class="btn-primary" id="downloadBtn">.js ファイルをダウンロード</button>
-        <button type="button" class="btn-secondary" id="copyBtn">JSコードをコピー</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>4. 変換後の「ざっくり点検」とプレビュー</h2>
-      <div id="auditBox" class="check-box">まだ変換されていません。「変換する」を押してください。</div>
-      <div id="previewList"></div>
+      <label for="outputJs">変換結果（JSコード）</label>
+      <textarea id="outputJs" readonly placeholder="ここに変換されたJSコードが表示されます"></textarea>
     </div>
   </div>
 
   <script>
-    (function () {
-      "use strict";
+    const inputTextEl = document.getElementById("inputText");
+    const outputJsEl = document.getElementById("outputJs");
+    const statusBoxEl = document.getElementById("statusBox");
+    const subjectInputEl = document.getElementById("subjectInput");
+    const sourcePdfInputEl = document.getElementById("sourcePdfInput");
+    const idPrefixInputEl = document.getElementById("idPrefixInput");
 
-      var el = {
-        pattern: document.getElementById("patternSelect"),
-        sourcePdf: document.getElementById("sourcePdfInput"),
-        subject: document.getElementById("subjectInput"),
-        subjectCode: document.getElementById("subjectCodeInput"),
-        roundTag: document.getElementById("roundTagInput"),
-        fileName: document.getElementById("fileNameInput"),
-        rawText: document.getElementById("rawTextInput"),
-        jsOutput: document.getElementById("jsOutput"),
-        auditBox: document.getElementById("auditBox"),
-        previewList: document.getElementById("previewList"),
-        convertBtn: document.getElementById("convertBtn"),
-        clearBtn: document.getElementById("clearBtn"),
-        downloadBtn: document.getElementById("downloadBtn"),
-        copyBtn: document.getElementById("copyBtn")
+    const sampleBtn = document.getElementById("sampleBtn");
+    const clearInputBtn = document.getElementById("clearInputBtn");
+    const convertBtn = document.getElementById("convertBtn");
+    const copyBtn = document.getElementById("copyBtn");
+    const downloadBtn = document.getElementById("downloadBtn");
+
+    function setStatus(msg) {
+      statusBoxEl.textContent = msg;
+    }
+
+    // 不要なフッター・ページ番号・記号の整理
+    function cleanNoiseLines(rawText) {
+      const noisePatterns = [
+        /^無断での本テキストの再販売.*$/,
+        /^※発見された場合は.*$/,
+        /^でご連絡いただけると幸いです。?$/,
+        /^管理コード[:：]\s*\S+.*$/,
+        /^[A-Za-z0-9_-]{8,}$/,
+        /^\d{1,3}$/
+      ];
+
+      return rawText
+        .replace(/\r\n?/g, "\n")
+        .split("\n")
+        .map((line) => line.trim())
+        .filter((line) => {
+          if (!line) return false;
+          if (/^\d{3}$/.test(line)) return true; // 3桁問題番号（001, 031など）は残す
+          return !noisePatterns.some((re) => re.test(line));
+        });
+    }
+
+    // 日本語間の不要な半角スペースや折り返しを整理
+    function normalizeJapaneseText(text) {
+      return text
+        .replace(/□+/g, "")
+        .replace(/([ぁ-んァ-ヶ一-龠々ー、。・「」『』（）【】])\s+([ぁ-んァ-ヶ一-龠々ー、。・「」『』（）【】])/g, "$1$2")
+        .replace(/([ぁ-んァ-ヶ一-龠々ー、。・「」『』（）【】])\s+([0-9０-９A-Za-z])/g, "$1$2")
+        .replace(/([0-9０-９A-Za-z])\s+([ぁ-んァ-ヶ一-龠々ー、。・「」『』（）【】])/g, "$1$2")
+        .replace(/\s{2,}/g, " ")
+        .trim();
+    }
+
+    function escapeJsString(str) {
+      return String(str)
+        .replace(/\\/g, "\\\\")
+        .replace(/"/g, '\\"')
+        .replace(/\n/g, "\\n");
+    }
+
+    function parseOutputText(rawText, meta) {
+      const lines = cleanNoiseLines(rawText);
+      let currentChapter = "";
+      const items = [];
+      let current = null;
+      let mode = "none"; // "none" | "question" | "explanation"
+
+      for (const line of lines) {
+        // 章見出し（例：第１章 総則 12）
+        const chapterMatch = line.match(/^(第[0-9０-９一二三四五六七八九十百]+章\s+.+?)(?:\s+\d+)?$/);
+        if (chapterMatch && !/^[0-9０-９]+/.test(line)) {
+          const chapTitle = normalizeJapaneseText(chapterMatch[1].replace(/\s+\d+$/, ""));
+          currentChapter = chapTitle;
+          continue;
+        }
+
+        // 節見出し（例：【第１節 適用事業】3）
+        const sectionMatch = line.match(/^(【第[0-9０-９一二三四五六七八九十百]+節\s+.+?】)(?:\s*\d+)?$/);
+        if (sectionMatch) {
+          const secTitle = normalizeJapaneseText(sectionMatch[1].replace(/】\s*\d+$/, "】"));
+          currentChapter = currentChapter ? `${currentChapter} / ${secTitle}` : secTitle;
+          continue;
+        }
+
+        // 3桁問題番号（例：001, 031）
+        if (/^\d{3}$/.test(line)) {
+          if (current) {
+            items.push(current);
+          }
+          current = {
+            num: line,
+            chapter: currentChapter,
+            questionLines: [],
+            answer: "",
+            explanationLines: []
+          };
+          mode = "question";
+          continue;
+        }
+
+        if (!current) continue;
+
+        // 解説先頭行（○ / × で始まる行）
+        const ansMatch = line.match(/^([○◯×✕])\s*(.*)$/);
+        if (ansMatch && mode === "question") {
+          const mark = ansMatch[1] === "◯" ? "○" : ansMatch[1] === "✕" ? "×" : ansMatch[1];
+          current.answer = mark;
+          if (ansMatch[2]) {
+            current.explanationLines.push(ansMatch[2]);
+          }
+          mode = "explanation";
+          continue;
+        }
+
+        if (mode === "question") {
+          current.questionLines.push(line);
+        } else if (mode === "explanation") {
+          current.explanationLines.push(line);
+        }
+      }
+
+      if (current) {
+        items.push(current);
+      }
+
+      const records = items.map((it) => {
+        const question = normalizeJapaneseText(it.questionLines.join(" "));
+        const explanation = normalizeJapaneseText(it.explanationLines.join(" "));
+        const id = `${meta.idPrefix}_${it.num}`;
+
+        return `window.QUIZ_DATA_LIST.push({\n` +
+          `  id: "${escapeJsString(id)}",\n` +
+          `  subject: "${escapeJsString(meta.subject)}",\n` +
+          `  chapter: "${escapeJsString(it.chapter)}",\n` +
+          `  sourcePdf: "${escapeJsString(meta.sourcePdf)}",\n` +
+          `  question: "${escapeJsString(question)}",\n` +
+          `  answer: "${escapeJsString(it.answer)}",\n` +
+          `  explanation: "${escapeJsString(explanation)}",\n` +
+          `  initialMemo: ""\n` +
+          `});`;
+      });
+
+      const invalidAnswerCount = items.filter((it) => it.answer !== "○" && it.answer !== "×").length;
+      const ids = items.map((it) => `${meta.idPrefix}_${it.num}`);
+      const uniqueIds = new Set(ids);
+      const duplicateCount = ids.length - uniqueIds.size;
+
+      return {
+        jsCode: `window.QUIZ_DATA_LIST = window.QUIZ_DATA_LIST || [];\n\n` + records.join("\n\n") + `\n`,
+        count: items.length,
+        invalidAnswerCount,
+        duplicateCount
+      };
+    }
+
+    sampleBtn.addEventListener("click", () => {
+      inputTextEl.value = [
+        "第１章 総則",
+        "【第１節 適用事業】3",
+        "001",
+        "□□□",
+        "労働基準法（以下「法」という）の適用事業の範囲は、労働者を使用する事業又は事務所であって、「法別表第１」に列挙された業種においてのみ適用を受ける。",
+        "× 法１条、別表第１ 労働基準法は、原則としてすべての事業又は事務所に適用される（法別表第１は業種別の区分を示したもの）。",
+        "無断での本テキストの再販売・複製・複写を禁じます。",
+        "管理コード：XNcBVBiAYG2"
+      ].join("\n");
+      setStatus("見本テキストを入れました。「JSに変換する」を押してみてください。");
+    });
+
+    clearInputBtn.addEventListener("click", () => {
+      inputTextEl.value = "";
+      outputJsEl.value = "";
+      inputTextEl.focus();
+      setStatus("入力欄と出力欄をクリアしました。次のテキストを貼り付けてください。");
+    });
+
+    convertBtn.addEventListener("click", () => {
+      const raw = inputTextEl.value;
+      if (!raw.trim()) {
+        setStatus("元テキストが空です。貼り付けるか「見本テキストを入れる」を押してください。");
+        return;
+      }
+
+      const meta = {
+        subject: subjectInputEl.value.trim() || "未設定科目",
+        sourcePdf: sourcePdfInputEl.value.trim() || "未設定資料",
+        idPrefix: idPrefixInputEl.value.trim() || "quiz_item"
       };
 
-      function toHalfDigits(str) {
-        return String(str || "").replace(/[０-９]/g, function (c) {
-          return String.fromCharCode(c.charCodeAt(0) - 65248);
-        });
+      const result = parseOutputText(raw, meta);
+      outputJsEl.value = result.jsCode;
+
+      setStatus(
+        `変換完了：${result.count}件抽出しました。\n` +
+        `【ざっくり点検】問題数=${result.count} / ○×未判定=${result.invalidAnswerCount}件 / ID重複=${result.duplicateCount}件`
+      );
+    });
+
+    copyBtn.addEventListener("click", async () => {
+      if (!outputJsEl.value.trim()) {
+        setStatus("コピーする変換結果がありません。先に「JSに変換する」を押してください。");
+        return;
       }
-
-      function cleanLine(line) {
-        return String(line || "").replace(/[\u00a0\u3000]/g, " ").trim();
+      try {
+        await navigator.clipboard.writeText(outputJsEl.value);
+        setStatus("変換されたJSコードをクリップボードにコピーしました！");
+      } catch {
+        outputJsEl.select();
+        document.execCommand("copy");
+        setStatus("変換されたJSコードをコピーしました！");
       }
+    });
 
-      function safeSlug(str, fallback) {
-        var s = String(str || "").trim().replace(/[^a-zA-Z0-9_-]/g, "_");
-        return s || fallback;
+    downloadBtn.addEventListener("click", () => {
+      if (!outputJsEl.value.trim()) {
+        setStatus("ダウンロードする変換結果がありません。先に「JSに変換する」を押してください。");
+        return;
       }
-
-      function updateFileName() {
-        var c = safeSlug(el.subjectCode.value, "item");
-        var r = safeSlug(el.roundTag.value, "out1");
-        el.fileName.value = "data_" + c + "_" + r + ".js";
-      }
-
-      el.sourcePdf.addEventListener("input", function () {
-        var v = el.sourcePdf.value;
-        var m = v.match(/第?\s*([0-9０-９]+)\s*回/) || v.match(/out(?:put)?\s*[_-]?([0-9０-９]+)/i);
-        if (m) {
-          el.roundTag.value = "out" + toHalfDigits(m[1]);
-        }
-        updateFileName();
-      });
-
-      el.subjectCode.addEventListener("input", updateFileName);
-      el.roundTag.addEventListener("input", updateFileName);
-
-      function isFooterLine(line) {
-        var t = cleanLine(line);
-        return /無断での本テキストの再販売|無断複製|管理コード/.test(t);
-      }
-
-      function isNoiseLine(line, prevFooter) {
-        var t = cleanLine(line);
-        if (!t) return true;
-        if (t === "□□□") return true;
-        if (isFooterLine(t)) return true;
-        if (prevFooter && /^[0-9０-９]{1,3}$/.test(t)) return true;
-        if (/^[A-Za-z0-9_-]{7,}$/.test(t) && /[A-Za-z]/.test(t) && /[0-9]/.test(t)) return true;
-        return false;
-      }
-
-      function parseChapter(line) {
-        var t = cleanLine(line);
-        if (!/^(【?\s*第[0-9０-９一二三四五六七八九十百]+(章|節|編|款))/.test(t)) {
-          return null;
-        }
-        t = t.replace(/[】\]]\s*[0-9０-９]+\s*$/, function (m) {
-          return (m.indexOf("】") !== -1) ? "】" : "]";
-        });
-        t = t.replace(/\s+[0-9０-９]+\s*$/, "");
-        t = t.replace(/([章節編款])\s*[0-9０-９]+\s*$/, "$1");
-        return cleanSpacing(t);
-      }
-
-      function parseQNum(line) {
-        var t = cleanLine(line);
-        var m = t.match(/^(?:問\s*)?([0-9０-９]{1,3})$/);
-        if (!m) return null;
-        var h = toHalfDigits(m[1]);
-        while (h.length < 3) h = "0" + h;
-        return h;
-      }
-
-      function cleanSpacing(raw) {
-        if (!raw) return "";
-        var s = String(raw).replace(/[\u00a0\u3000]/g, " ").replace(/\r\n?/g, "\n");
-        s = s.replace(/□□□/g, "");
-        s = s.replace(/([^\x00-\x7F])\n([^\x00-\x7F])/g, "$1$2");
-        s = s.replace(/\n+/g, " ");
-
-        // 全角文字間の余分な半角スペースを削除
-        s = s.replace(/([^\x00-\x7F])\s+([^\x00-\x7F])/g, "$1$2");
-        s = s.replace(/([^\x00-\x7F])\s+([A-Za-z0-9])/g, "$1$2");
-        s = s.replace(/([A-Za-z0-9])\s+([^\x00-\x7F])/g, "$1$2");
-        s = s.replace(/\s{2,}/g, " ");
-        return s.trim();
-      }
-
-      function splitAnsExpl(rawExpl) {
-        var c = cleanSpacing(rawExpl);
-        var m = c.match(/^([○×◯✕✖])\s*(.*)$/);
-        if (!m) {
-          return { answer: "？", explanation: c };
-        }
-        var mark = m[1];
-        if (mark === "◯") mark = "○";
-        if (mark === "✕" || mark === "✖") mark = "×";
-        return { answer: mark, explanation: cleanLine(m[2]) };
-      }
-
-      function parseOutput(rawText, meta) {
-        var lines = String(rawText || "").replace(/\r\n?/g, "\n").split("\n");
-        var chapter = "";
-        var mode = "q";
-        var block = [];
-        var expIdx = 0;
-        var prevFooter = false;
-        var out = [];
-
-        var diag = {
-          totalLines: lines.length,
-          nonEmpty: 0,
-          nums: [],
-          samples: []
-        };
-
-        var i, line, norm, footerNow, ch, num, idx, parsed, item;
-
-        for (i = 0; i < lines.length; i++) {
-          norm = cleanLine(lines[i]);
-          if (norm) {
-            diag.nonEmpty++;
-            if (diag.samples.length < 8) {
-              diag.samples.push((i + 1) + "行目: " + norm.slice(0, 45));
-            }
-          }
-        }
-
-        function flush() {
-          var k, b, qStr, eStr, pair;
-          for (k = 0; k < block.length; k++) {
-            b = block[k];
-            qStr = cleanSpacing(b.qLines.join("\n"));
-            eStr = b.eLines.join("\n");
-            pair = splitAnsExpl(eStr);
-            out.push({
-              num: b.num,
-              chapter: b.chapter,
-              question: qStr,
-              answer: pair.answer,
-              explanation: pair.explanation,
-              hasExp: b.hasExp
-            });
-          }
-          block = [];
-          expIdx = 0;
-          mode = "q";
-        }
-
-        for (i = 0; i < lines.length; i++) {
-          line = lines[i];
-          footerNow = isFooterLine(line);
-          if (isNoiseLine(line, prevFooter)) {
-            prevFooter = footerNow;
-            continue;
-          }
-          prevFooter = footerNow;
-
-          ch = parseChapter(line);
-          if (ch !== null) {
-            if (mode === "e" && block.length > 0) {
-              flush();
-            }
-            chapter = ch;
-            continue;
-          }
-
-          num = parseQNum(line);
-          if (num !== null) {
-            diag.nums.push(num);
-            if (mode === "q") {
-              idx = -1;
-              for (var a = 0; a < block.length; a++) {
-                if (block[a].num === num && !block[a].hasExp) {
-                  idx = a;
-                  break;
-                }
-              }
-              if (idx !== -1) {
-                mode = "e";
-                expIdx = idx;
-                block[expIdx].hasExp = true;
-              } else {
-                block.push({
-                  num: num,
-                  chapter: chapter,
-                  qLines: [],
-                  eLines: [],
-                  hasExp: false
-                });
-              }
-            } else {
-              idx = -1;
-              for (var bIdx = 0; bIdx < block.length; bIdx++) {
-                if (block[bIdx].num === num && !block[bIdx].hasExp) {
-                  idx = bIdx;
-                  break;
-                }
-              }
-              if (idx !== -1) {
-                expIdx = idx;
-                block[expIdx].hasExp = true;
-              } else {
-                flush();
-                block.push({
-                  num: num,
-                  chapter: chapter,
-                  qLines: [],
-                  eLines: [],
-                  hasExp: false
-                });
-              }
-            }
-            continue;
-          }
-
-          if (mode === "q") {
-            if (block.length > 0) {
-              block[block.length - 1].qLines.push(line);
-            }
-          } else {
-            if (block[expIdx]) {
-              block[expIdx].eLines.push(line);
-            }
-          }
-        }
-
-        if (block.length > 0) {
-          flush();
-        }
-
-        var used = {};
-        var prefix = safeSlug(meta.subjectCode, "item") + "_" + safeSlug(meta.roundTag, "out1");
-        var finalItems = [];
-
-        for (i = 0; i < out.length; i++) {
-          item = out[i];
-          var baseId = prefix + "_" + item.num;
-          var cnt = (used[baseId] || 0) + 1;
-          used[baseId] = cnt;
-          var id = (cnt === 1) ? baseId : (baseId + "_" + cnt);
-
-          finalItems.push({
-            id: id,
-            subject: meta.subject,
-            chapter: item.chapter,
-            sourcePdf: meta.sourcePdf,
-            question: item.question,
-            answer: item.answer,
-            explanation: item.explanation,
-            initialMemo: "",
-            _hasExp: item.hasExp
-          });
-        }
-
-        return { items: finalItems, diag: diag };
-      }
-
-      function makeJs(items) {
-        var head = "// 自動生成データ（quiz_data_converter.html）\nwindow.QUIZ_DATA_LIST = window.QUIZ_DATA_LIST || [];\n\n";
-        var parts = [];
-        for (var i = 0; i < items.length; i++) {
-          var x = items[i];
-          var obj = {
-            id: x.id,
-            subject: x.subject,
-            chapter: x.chapter,
-            sourcePdf: x.sourcePdf,
-            question: x.question,
-            answer: x.answer,
-            explanation: x.explanation,
-            initialMemo: x.initialMemo
-          };
-          parts.push("window.QUIZ_DATA_LIST.push(" + JSON.stringify(obj, null, 2) + ");");
-        }
-        return head + parts.join("\n\n") + (parts.length ? "\n" : "");
-      }
-
-      function esc(str) {
-        return String(str || "")
-          .replace(/&/g, "&")
-          .replace(/</g, "<")
-          .replace(/>/g, ">")
-          .replace(/"/g, """);
-      }
-
-      function renderResult(items, diag) {
-        el.previewList.innerHTML = "";
-
-        if (!items.length) {
-          var diagHtml =
-            "<div class='diag-box'>" +
-            "<div><strong>入力診断：</strong>全 " + diag.totalLines + " 行 / 有効行数 " + diag.nonEmpty + " 行 / 検出した番号行：" +
-            (diag.nums.length ? diag.nums.join(", ") : "なし") +
-            "</div>" +
-            (diag.samples.length ? "<div><strong>先頭行サンプル：</strong><br>" + diag.samples.map(esc).join("<br>") + "</div>" : "") +
-            "</div>";
-
-          el.auditBox.className = "check-box has-warn";
-          el.auditBox.innerHTML =
-            "<strong>要確認エラーあり（0問）</strong>" +
-            "<ul class='check-list'><li>単独行の問題番号（001や1など）が検出できませんでした。</li></ul>" +
-            diagHtml;
-          return;
-        }
-
-        var missExp = 0;
-        var badAns = 0;
-        var seen = {};
-        var dupId = false;
-
-        for (var i = 0; i < items.length; i++) {
-          if (!items[i]._hasExp || !items[i].explanation) missExp++;
-          if (items[i].answer !== "○" && items[i].answer !== "×") badAns++;
-          if (seen[items[i].id]) dupId = true;
-          seen[items[i].id] = true;
-        }
-
-        var warns = [];
-        if (missExp > 0) warns.push("解説未紐づけ／空の項目が " + missExp + " 件あります。");
-        if (badAns > 0) warns.push("answer が ○／× 以外（？等）の項目が " + badAns + " 件あります。");
-        if (dupId) warns.push("id の重複が検出されました。");
-
-        if (warns.length === 0) {
-          el.auditBox.className = "check-box";
-          el.auditBox.innerHTML =
-            "<strong>ざっくり点検OK（全 " + items.length + " 問）</strong>" +
-            "<ul class='check-list'>" +
-            "<li>問題数と解説数：一致（" + items.length + " 問）</li>" +
-            "<li>answer 判定：すべて ○ または ×</li>" +
-            "<li>id 重複：なし</li>" +
-            "</ul>";
-        } else {
-          el.auditBox.className = "check-box has-warn";
-          el.auditBox.innerHTML =
-            "<strong>要確認あり（" + items.length + " 問抽出）</strong>" +
-            "<ul class='check-list'>" + warns.map(function (w) { return "<li>" + esc(w) + "</li>"; }).join("") + "</ul>";
-        }
-
-        for (var j = 0; j < items.length; j++) {
-          var it = items[j];
-          var div = document.createElement("div");
-          div.className = "preview-item";
-          var ansOk = (it.answer === "○" || it.answer === "×");
-          var expOk = Boolean(it._hasExp && it.explanation);
-
-          div.innerHTML =
-            "<div class='preview-head'>" +
-              "<span class='badge'>" + esc(it.id) + "</span>" +
-              (it.chapter ? "<span class='badge'>" + esc(it.chapter) + "</span>" : "") +
-              "<span class='badge " + (ansOk ? "ok" : "warn") + "'>正誤：" + esc(it.answer) + "</span>" +
-              "<span class='badge " + (expOk ? "ok" : "warn") + "'>" + (expOk ? "解説あり" : "解説要確認") + "</span>" +
-            "</div>" +
-            "<div><strong>問題：</strong>" + esc(it.question) + "</div>" +
-            "<div><strong>解説：</strong>" + esc(it.explanation) + "</div>";
-
-          el.previewList.appendChild(div);
-        }
-      }
-
-      el.convertBtn.addEventListener("click", function () {
-        if (el.pattern.value !== "output") {
-          el.auditBox.className = "check-box has-warn";
-          el.auditBox.innerHTML = "<strong>未実装パターン（0問）</strong><ul class='check-list'><li>現在は「OUTPUT型」に対応しています。</li></ul>";
-          el.jsOutput.value = "";
-          el.previewList.innerHTML = "";
-          return;
-        }
-
-        var meta = {
-          subject: cleanLine(el.subject.value) || "労働基準法",
-          subjectCode: cleanLine(el.subjectCode.value) || "rouki",
-          roundTag: cleanLine(el.roundTag.value) || "out1",
-          sourcePdf: cleanLine(el.sourcePdf.value)
-        };
-
-        var res = parseOutput(el.rawText.value, meta);
-        el.jsOutput.value = makeJs(res.items);
-        renderResult(res.items, res.diag);
-      });
-
-      el.clearBtn.addEventListener("click", function () {
-        el.rawText.value = "";
-        el.jsOutput.value = "";
-        el.previewList.innerHTML = "";
-        el.auditBox.className = "check-box";
-        el.auditBox.textContent = "入力をクリアしました。";
-      });
-
-      el.downloadBtn.addEventListener("click", function () {
-        var code = el.jsOutput.value;
-        if (!code.trim()) return;
-        var base = safeSlug(el.fileName.value.replace(/\.js$/i, ""), "quiz_data");
-        var blob = new Blob([code], { type: "application/javascript;charset=utf-8" });
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement("a");
-        a.href = url;
-        a.download = base + ".js";
-        a.click();
-        URL.revokeObjectURL(url);
-      });
-
-      el.copyBtn.addEventListener("click", function () {
-        if (!el.jsOutput.value.trim()) return;
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(el.jsOutput.value).then(function () {
-            el.copyBtn.textContent = "コピーしました！";
-            setTimeout(function () { el.copyBtn.textContent = "JSコードをコピー"; }, 1500);
-          });
-        }
-      });
-    })();
+      const prefix = (idPrefixInputEl.value.trim() || "quiz_data").replace(/[^a-zA-Z0-9_-]/g, "_");
+      const blob = new Blob([outputJsEl.value], { type: "application/javascript;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `data_${prefix}.js`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      setStatus(`data_${prefix}.js をダウンロードしました！`);
+    });
   </script>
 </body>
 </html>
