@@ -201,6 +201,15 @@
       color: var(--muted);
       margin-top: 4px;
     }
+
+    .diag-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.75);
+      border: 1px dashed currentColor;
+      font-size: 0.82rem;
+    }
   </style>
 </head>
 <body>
@@ -252,7 +261,6 @@
       <textarea id="rawTextInput" class="raw-input" placeholder="ここに労基法OUTPUT等のテキストを貼り付けてください..."></textarea>
       <div class="btn-row">
         <button type="button" class="btn-primary" id="convertBtn">変換する</button>
-        <button type="button" class="btn-secondary" id="sampleBtn">サンプル（001〜003）を入れてテスト</button>
         <button type="button" class="btn-secondary" id="clearBtn">入力クリア</button>
       </div>
     </div>
@@ -289,23 +297,34 @@
         auditBox: document.getElementById("auditBox"),
         previewList: document.getElementById("previewList"),
         convertBtn: document.getElementById("convertBtn"),
-        sampleBtn: document.getElementById("sampleBtn"),
         clearBtn: document.getElementById("clearBtn"),
         downloadBtn: document.getElementById("downloadBtn"),
         copyBtn: document.getElementById("copyBtn")
       };
 
-      // PDF名から回・区分（out1, out2 等）を自動提案
+      function toHalfWidthDigits(str) {
+        return String(str).replace(/[０-９]/g, (ch) =>
+          String.fromCharCode(ch.charCodeAt(0) - 0xfee0)
+        );
+      }
+
+      // 前後の空白や特殊空白（\u00a0, \u3000等）をトリム
+      function normalizeLineEndsAndSpaces(line) {
+        return String(line || "")
+          .replace(/\u00a0|\u3000/g, " ")
+          .trim();
+      }
+
       el.sourcePdf.addEventListener("input", () => {
         const val = el.sourcePdf.value;
-        const mOut = val.match(/第?\s*([0-9０-９]+)\s*回/i) || val.match(/out(?:put)?\s*[_-]?([0-9０-９]+)/i);
+        const mOut =
+          val.match(/第?\s*([0-9０-９]+)\s*回/i) ||
+          val.match(/out(?:put)?\s*[_-]?([0-9０-９]+)/i);
         if (mOut) {
           const num = toHalfWidthDigits(mOut[1]);
           el.roundTag.value = "out" + num;
         }
-        const subjCode = el.subjectCode.value.trim() || "item";
-        const tag = el.roundTag.value.trim() || "out1";
-        el.fileName.value = "data_" + subjCode + "_" + tag + ".js";
+        updateDefaultFileName();
       });
 
       el.subjectCode.addEventListener("input", updateDefaultFileName);
@@ -317,13 +336,40 @@
         el.fileName.value = "data_" + subjCode + "_" + tag + ".js";
       }
 
-      function toHalfWidthDigits(str) {
-        return String(str).replace(/[０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0));
+      // 章・節見出し判定（末尾の問題数数字を削って見出し文字列を返す）
+      function parseChapterHeading(line) {
+        const trimmed = normalizeLineEndsAndSpaces(line);
+        const isChapterOrSection =
+          /^(【?\s*第[0-9０-９一二三四五六七八九十百]+(章|節|編|款)\b)/.test(trimmed);
+
+        if (!isChapterOrSection) return null;
+
+        let cleaned = trimmed
+          .replace(/[】\]]\s*[0-9０-９]+\s*$/, (m) =>
+            m.startsWith("】") || m.startsWith("]") ? m[0] : ""
+          )
+          .replace(/\s+[0-9０-９]+\s*$/, "")
+          .replace(/([章節編款])\s*[0-9０-９]+\s*$/, "$1")
+          .trim();
+
+        return cleanJapaneseSpacing(cleaned);
+      }
+
+      // 問題番号単独行判定（1〜3桁の数字、または「問1」等の単独行）
+      // ※ページ番号や章節末尾の数字は、事前に見出し判定やフッター判定で処理する
+      function parseQuestionNumberLine(line) {
+        const trimmed = normalizeLineEndsAndSpaces(line);
+        const m = trimmed.match(/^(?:問\s*)?([0-9０-９]{1,3})$/);
+        if (m) {
+          return toHalfWidthDigits(m[1]).padStart(3, "0");
+        }
+        return null;
       }
 
       // 単独行の定型ノイズ判定
-      function isNoiseLine(line) {
-        const trimmed = line.trim();
+      // 直前がフッター行だった場合の「3」「4」などのページ番号も除去する
+      function isNoiseLine(line, prevWasFooter) {
+        const trimmed = normalizeLineEndsAndSpaces(line);
         if (!trimmed) return true;
         if (trimmed === "□□□") return true;
 
@@ -332,55 +378,36 @@
           return true;
         }
 
-        // ランダム英数字ID単独行（例：XNcBVBiAYG2）
-        if (/^[A-Za-z0-9_-]{8,}$/.test(trimmed) && /[A-Za-z]/.test(trimmed) && /[0-9]/.test(trimmed)) {
+        // フッター直後のページ番号単独行（例：3、4、5）
+        if (prevWasFooter && /^[0-9０-９]{1,3}$/.test(trimmed)) {
           return true;
         }
 
-        // ページ番号単独行（例：3、4、5）
-        if (/^[0-9０-９]{1,3}$/.test(trimmed)) {
+        // ランダム英数字ID単独行（例：XNcBVBiAYG2）
+        if (/^[A-Za-z0-9_-]{7,}$/.test(trimmed) && /[A-Za-z]/.test(trimmed) && /[0-9]/.test(trimmed)) {
           return true;
         }
 
         return false;
       }
 
-      // 章・節見出し判定（末尾の問題数数字を削って見出し文字列を返す）
-      function parseChapterHeading(line) {
-        const trimmed = line.trim();
-        // 例：「第１章 総則」「【第１節 適用事業】3」「第２節 労働条件の原則 12」
-        const isChapterOrSection =
-          /^(【?\s*第[0-9０-９一二三四五六七八九十百]+(章|節|編|款)\b)/.test(trimmed);
-
-        if (!isChapterOrSection) return null;
-
-        let cleaned = trimmed
-          .replace(/[】\]]\s*[0-9０-９]+\s*$/, (m) => m.startsWith("】") || m.startsWith("]") ? m[0] : "")
-          .replace(/\s+[0-9０-９]+\s*$/, "")
-          .replace(/([章節編款])\s*[0-9０-９]+\s*$/, "$1")
-          .trim();
-
-        return cleanJapaneseSpacing(cleaned);
-      }
-
-      // 問題番号単独行判定（例：001、018、1）
-      function parseQuestionNumberLine(line) {
-        const trimmed = line.trim();
-        // 3桁ゼロ埋め優先、または「問1」等の単独番号
-        const m = trimmed.match(/^(?:問\s*)?([0-9０-９]{3})$/);
-        if (m) {
-          return toHalfWidthDigits(m[1]).padStart(3, "0");
-        }
-        return null;
+      function isFooterLine(line) {
+        const trimmed = normalizeLineEndsAndSpaces(line);
+        return /無断での本テキストの再販売|無断複製|管理コード\s*[:：]/.test(trimmed);
       }
 
       // 日本語間の不要な半角スペースを整える（法令番号・英数字は極力保持）
       function cleanJapaneseSpacing(text) {
         if (!text) return "";
-        let s = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+        let s = String(text)
+          .replace(/\u00a0|\u3000/g, " ")
+          .replace(/\r\n/g, "\n")
+          .replace(/\r/g, "\n");
 
-        // 改行を一度スペースまたは連結に正規化
-        // 日本語文字の直後・直前の改行はそのままつなぐ
+        // 文中の □□□ も掃除
+        s = s.replace(/□□□/g, "");
+
+        // 日本語文字間の改行はそのままつなぐ
         s = s.replace(/([^\x00-\x7F])\n([^\x00-\x7F])/g, "$1$2");
         s = s.replace(/\n+/g, " ");
 
@@ -395,15 +422,12 @@
           }
         );
 
-        // 全角・半角文字の間の余分な半角スペースを削除（英単語同士の空白は維持）
+        // 全角・半角文字の間の余分な半角スペースを削除
         s = s.replace(/([^\x00-\x7F])\s+([^\x00-\x7F])/g, "$1$2");
         s = s.replace(/([^\x00-\x7F])\s+([A-Za-z0-9])/g, "$1$2");
         s = s.replace(/([A-Za-z0-9])\s+([^\x00-\x7F])/g, "$1$2");
 
-        // 記号周りの余分な空白整理
         s = s.replace(/\s{2,}/g, " ").trim();
-
-        // 保護トークン復元
         s = s.replace(/___TOK(\d+)___/g, (_, idx) => protectedTokens[Number(idx)] || "");
 
         return s.trim();
@@ -428,15 +452,37 @@
         };
       }
 
-      // OUTPUT型パーサ（ブロック単位の「問題 → 解説」反復に対応）
+      // OUTPUT型パーサ
       function parseOutputPattern(rawText, meta) {
-        const lines = rawText.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
+        const rawLines = String(rawText || "")
+          .replace(/\r\n/g, "\n")
+          .replace(/\r/g, "\n")
+          .split("\n");
 
         let currentChapter = "";
         let mode = "question"; // "question" | "explanation"
-        let currentBlock = []; // { num, chapter, questionLines: [], explanationLines: [], hasExplanation: false }
+        let currentBlock = [];
         let explainIndex = 0;
+        let prevWasFooter = false;
         const finishedItems = [];
+
+        const diagnostics = {
+          totalLines: rawLines.length,
+          nonEmptyLines: 0,
+          detectedNumbers: [],
+          sampleLines: []
+        };
+
+        for (let i = 0; i < rawLines.length; i++) {
+          const rawLine = rawLines[i];
+          const norm = normalizeLineEndsAndSpaces(rawLine);
+          if (norm) {
+            diagnostics.nonEmptyLines++;
+            if (diagnostics.sampleLines.length < 8) {
+              diagnostics.sampleLines.push((i + 1) + "行目: " + norm.slice(0, 45));
+            }
+          }
+        }
 
         function flushBlock() {
           for (const item of currentBlock) {
@@ -457,14 +503,17 @@
           mode = "question";
         }
 
-        for (const rawLine of lines) {
-          if (isNoiseLine(rawLine)) {
+        for (const rawLine of rawLines) {
+          const footerHere = isFooterLine(rawLine);
+
+          if (isNoiseLine(rawLine, prevWasFooter)) {
+            prevWasFooter = footerHere;
             continue;
           }
+          prevWasFooter = footerHere;
 
           const chapterHeading = parseChapterHeading(rawLine);
           if (chapterHeading !== null) {
-            // 解説中に次の章見出しが来た場合は前のブロックを確定
             if (mode === "explanation" && currentBlock.length > 0) {
               flushBlock();
             }
@@ -474,15 +523,17 @@
 
           const qNum = parseQuestionNumberLine(rawLine);
           if (qNum !== null) {
+            diagnostics.detectedNumbers.push(qNum);
+
             if (mode === "question") {
-              const existingIdx = currentBlock.findIndex((it) => it.num === qNum && !it.hasExplanation);
+              const existingIdx = currentBlock.findIndex(
+                (it) => it.num === qNum && !it.hasExplanation
+              );
               if (existingIdx !== -1) {
-                // 同じ番号が再登場したため「解説フェーズ」へ移行
                 mode = "explanation";
                 explainIndex = existingIdx;
                 currentBlock[explainIndex].hasExplanation = true;
               } else {
-                // 新しい問題を追加
                 currentBlock.push({
                   num: qNum,
                   chapter: currentChapter,
@@ -492,13 +543,13 @@
                 });
               }
             } else {
-              // すでに解説フェーズに入っているとき
-              const matchingIdx = currentBlock.findIndex((it) => it.num === qNum && !it.hasExplanation);
+              const matchingIdx = currentBlock.findIndex(
+                (it) => it.num === qNum && !it.hasExplanation
+              );
               if (matchingIdx !== -1) {
                 explainIndex = matchingIdx;
                 currentBlock[explainIndex].hasExplanation = true;
               } else {
-                // 現ブロックに存在しない番号（例：008の解説が終わって009の問題が始まった）
                 flushBlock();
                 currentBlock.push({
                   num: qNum,
@@ -512,7 +563,6 @@
             continue;
           }
 
-          // 通常の本文行
           if (mode === "question") {
             if (currentBlock.length > 0) {
               currentBlock[currentBlock.length - 1].questionLines.push(rawLine);
@@ -528,13 +578,12 @@
           flushBlock();
         }
 
-        // ID重複防止つきでオブジェクト化
         const usedIds = new Map();
         const prefix = [meta.subjectCode || "item", meta.roundTag || "out1"]
           .join("_")
           .replace(/[^a-zA-Z0-9_-]/g, "_");
 
-        return finishedItems.map((it) => {
+        const items = finishedItems.map((it) => {
           let baseId = prefix + "_" + it.num;
           const count = (usedIds.get(baseId) || 0) + 1;
           usedIds.set(baseId, count);
@@ -552,6 +601,8 @@
             _hasExplanation: it.hasExplanation
           };
         });
+
+        return { items, diagnostics };
       }
 
       function buildJsCode(items) {
@@ -578,14 +629,27 @@
         return header + body + (body ? "\n" : "");
       }
 
-      function renderAuditAndPreview(items) {
+      function renderAuditAndPreview(items, diagnostics) {
         el.previewList.innerHTML = "";
 
         if (!items.length) {
+          const diagHtml =
+            "<div class='diag-box'>" +
+            "<div><strong>入力診断：</strong>全 " + diagnostics.totalLines + " 行 / 有効行数 " + diagnostics.nonEmptyLines + " 行 / 検出した番号行：" +
+            (diagnostics.detectedNumbers.length ? diagnostics.detectedNumbers.join(", ") : "なし") +
+            "</div>" +
+            (diagnostics.sampleLines.length
+              ? "<div><strong>先頭行サンプル：</strong><br>" +
+                diagnostics.sampleLines.map((s) => escapeHtml(s)).join("<br>") +
+                "</div>"
+              : "") +
+            "</div>";
+
           el.auditBox.className = "check-box has-warn";
           el.auditBox.innerHTML =
             "<strong>要確認エラーあり（0問）</strong>" +
-            "<ul class='check-list'><li>問題番号（001等）が検出できませんでした。貼り付けテキストやパターンを確認してください。</li></ul>";
+            "<ul class='check-list'><li>単独行の問題番号（001や1など）が検出できませんでした。</li></ul>" +
+            diagHtml;
           return;
         }
 
@@ -646,10 +710,10 @@
 
       function escapeHtml(str) {
         return String(str || "")
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;")
-          .replace(/"/g, "&quot;");
+          .replace(/&/g, "&")
+          .replace(/</g, "<")
+          .replace(/>/g, ">")
+          .replace(/"/g, """);
       }
 
       function runConvert() {
@@ -671,38 +735,12 @@
           sourcePdf: el.sourcePdf.value.trim()
         };
 
-        const items = parseOutputPattern(el.rawText.value, meta);
+        const { items, diagnostics } = parseOutputPattern(el.rawText.value, meta);
         el.jsOutput.value = buildJsCode(items);
-        renderAuditAndPreview(items);
+        renderAuditAndPreview(items, diagnostics);
       }
 
       el.convertBtn.addEventListener("click", runConvert);
-
-      el.sampleBtn.addEventListener("click", () => {
-        el.sourcePdf.value = "2027OUT労働基準法第1回テキスト.pdf";
-        el.subject.value = "労働基準法";
-        el.subjectCode.value = "rouki";
-        el.roundTag.value = "out1";
-        updateDefaultFileName();
-
-        el.rawText.value = [
-          "第１章 総則",
-          "【第１節 適用事業】2",
-          "001",
-          "□□□",
-          "労働基準法は、原則として事業の種類にかかわらずすべての事業に適用される。",
-          "002",
-          "同居の親族のみを使用する事業には、原則として労働基準法は適用されない。",
-          "001",
-          "× 法別表第 1 に掲げる事業ごとに適用範囲が異なる。",
-          "無断での本テキストの再販売を禁じます 管理コード：XNcBVBiAYG2",
-          "3",
-          "002",
-          "○ 平 11.3.31 基発 168 号 により同居の親族のみを使用する事業は原則適用除外。"
-        ].join("\n");
-
-        runConvert();
-      });
 
       el.clearBtn.addEventListener("click", () => {
         el.rawText.value = "";
