@@ -17,8 +17,6 @@
       --ok-ink: #1f6b3b;
       --warn-bg: #fff6e8;
       --warn-ink: #944b00;
-      --err-bg: #fdeeee;
-      --err-ink: #9e1c1c;
     }
     * { box-sizing: border-box; }
     body {
@@ -122,7 +120,6 @@
     }
     .check-ok { background: var(--ok-bg); color: var(--ok-ink); }
     .check-warn { background: var(--warn-bg); color: var(--warn-ink); }
-    .check-err { background: var(--err-bg); color: var(--err-ink); }
     .check-box li { margin: 4px 0; }
     .table-wrap {
       overflow-x: auto;
@@ -183,7 +180,7 @@
         </div>
       </div>
       <p class="muted" style="margin-top:8px;">
-        ※「元のPDF名」に「第1回」「第2回」「1」「2」などが含まれる場合、回・区分が空欄または初期値なら自動提案します（手入力でいつでも上書き可能）。
+        ※「元のPDF名」に「第1回」「第2回」「1」「2」などが含まれる場合、回・区分を手編集していなければ自動提案します（手入力でいつでも上書き可能）。
       </p>
     </section>
 
@@ -249,87 +246,91 @@
       const copyJsBtn = document.getElementById("copyJsBtn");
       const downloadJsBtn = document.getElementById("downloadJsBtn");
 
-      let latestRecords = [];
-
-      // 元のPDF名から回・区分を自動提案（ユーザーが明示的に編集した後は尊重）
       let userEditedRound = false;
-      roundInput.addEventListener("input", () => {
+      roundInput.addEventListener("input", function () {
         userEditedRound = true;
       });
-      sourcePdfInput.addEventListener("input", () => {
+      sourcePdfInput.addEventListener("input", function () {
         if (userEditedRound) return;
         const pdfName = sourcePdfInput.value;
-        const match = pdfName.match(/第?\s*([1-9])\s*回/i) || pdfName.match(/out\s*([1-9])/i);
-        if (match) {
-          roundInput.value = "out" + match[1];
+        const m = pdfName.match(/第?\s*([1-9])\s*回/i) || pdfName.match(/out\s*([1-9])/i);
+        if (m) {
+          roundInput.value = "out" + m[1];
         }
       });
 
       function toHalfDigits(str) {
-        return str.replace(/[０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0));
+        return str.replace(/[０-９]/g, function (ch) {
+          return String.fromCharCode(ch.charCodeAt(0) - 0xfee0);
+        });
       }
 
-      // 固定ノイズ・ヘッター・フッター・管理コード行の除去
+      // 定型ノイズ・ヘッター・フッター・管理コード行の除去
       function removeFixedNoiseLines(text) {
         const lines = text.replace(/\r\n?/g, "\n").split("\n");
-        const cleaned = [];
+        const out = [];
 
-        for (let rawLine of lines) {
-          const line = rawLine.trim();
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i].trim();
           if (!line) {
-            cleaned.push("");
+            out.push("");
             continue;
           }
 
-          // 定型文言・管理コード・再販売禁止など
           if (
-            /無断での本テキストの再販売|複製・複写を禁じます|弊社サービス窓口|管理コード/.test(line)
+            line.indexOf("無断での本テキストの再販売") !== -1 ||
+            line.indexOf("複製・複写を禁じます") !== -1 ||
+            line.indexOf("弊社サービス窓口") !== -1 ||
+            line.indexOf("管理コード") !== -1
           ) {
             continue;
           }
 
-          // ランダム英数字IDのような単独行（例: XNcBVBiAYG2）
+          // ランダム英数字コード単独行（例: XNcBVBiAYG2）
           if (/^[A-Za-z0-9_-]{8,}$/.test(line) && !/^\d+$/.test(line)) {
             continue;
           }
 
-          // ページ番号単独行（例: - 12 -、12 / 34、p.12、12ページ）
+          // ページ番号単独行
           if (/^[-―—─\s]*\d{1,3}[-―—─\s]*$/.test(line) || /^(p\.?|頁|ページ)\s*\d+$/i.test(line)) {
             continue;
           }
 
-          cleaned.push(line);
+          out.push(line);
         }
-        return cleaned.join("\n");
+        return out.join("\n");
       }
 
       // 文字掃除（□□□削除、不要な改行結合、日本語の間の余計な半角スペース整理）
-      function cleanText(text, keepLeadingMaruBatsu = false) {
+      function cleanText(text, keepLeadingMaruBatsu) {
         let s = text || "";
 
         // □□□ の削除
-        s = s.replace(/□{2,}/g, "");
+        s = s.replace(/□+/g, "");
 
-        // 改行をスペースに一旦まとめる（段落内の折り返し改行を解消）
+        // 改行をスペースにまとめる
         s = s.replace(/\n+/g, " ");
 
-        // 全角スペースを半角スペースへ正規化
+        // 全角スペースを半角スペースへ
         s = s.replace(/\u3000/g, " ");
 
-        // 連続する半角スペースを1つに
+        // 連続スペースを1つに
         s = s.replace(/ {2,}/g, " ").trim();
 
-        // 日本語文字（ひらがな・カタカナ・漢字・句読点・括弧など）の間にある半角スペースを削除
-        // 英数字（半角・全角）や法令略号・記号の周辺は壊さないよう配慮
-        const jpChar = "[\\u3040-\\u309F\\u30A0-\\u30FF\\u4E00-\\u9FFF、。・「」『』（）【】〔〕…]";
-        s = s.replace(new RegExp(`(${jpChar}) +(${jpChar})`, "g"), "$1$2");
-        s = s.replace(new RegExp(`(${jpChar}) +(${jpChar})`, "g"), "$1$2");
+        // 日本語文字の間に入った半角スペースを繰り返し除去（英数字・記号周辺はなるべく維持）
+        const jpPattern = "[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF、。・「」『』（）【】〔〕…]";
+        const spaceBetweenJp = new RegExp("(" + jpPattern + ") +(" + jpPattern + ")", "g");
+        for (let pass = 0; pass < 4; pass++) {
+          const next = s.replace(spaceBetweenJp, "$1$2");
+          if (next === s) break;
+          s = next;
+        }
 
-        // 句読点や括弧直後の不要なスペース調整
+        // 句読点や閉じ括弧の直後のスペース削除
         s = s.replace(/([、。」）』】])\s+/g, "$1");
+        // 開き括弧の直前のスペース削除
         s = s.replace(/\s+([（「『【])/g, "$1");
 
-        // 解説先頭の ○ / × の直後にスペースがあれば整理
         if (keepLeadingMaruBatsu) {
           s = s.replace(/^([○×〇✕])\s+/, "$1");
         }
@@ -337,36 +338,50 @@
         return s.trim();
       }
 
-      // 章・節見出し判定（例: 第１章 総則、 【第１節 適用事業】3）
+      // 章・節見出し判定（末尾の「問題数の数字」は削る）
       function parseChapterHeading(line) {
         const trimmed = line.trim();
-        // 【第1節 適用事業】3 のようなパターン
-        const sectionMatch = trimmed.match(/^(【?第[0-9０-９一二三四五六七八九十百]+節[^】\]]*】?)\s*[0-9０-９]*$/);
-        if (sectionMatch) {
-          return sectionMatch[1].replace(/[0-9０-９]+$/, "").trim();
+        const secMatch = trimmed.match(/^(【?第[0-9０-９一二三四五六七八九十百]+節[^】\]]*】?)\s*[0-9０-９]*$/);
+        if (secMatch) {
+          return secMatch[1].replace(/[0-9０-９]+$/, "").trim();
         }
-        // 第1章 総則 のようなパターン
-        const chapterMatch = trimmed.match(/^(第[0-9０-９一二三四五六七八九十百]+章(?:\s+[^\s0-9０-９]+)?)\s*[0-9０-９]*$/);
-        if (chapterMatch) {
-          return chapterMatch[1].replace(/[0-9０-９]+$/, "").trim();
+        const chapMatch = trimmed.match(/^(第[0-9０-９一二三四五六七八九十百]+章(?:\s+[^\s0-9０-９]+)?)\s*[0-9０-９]*$/);
+        if (chapMatch) {
+          return chapMatch[1].replace(/[0-9０-９]+$/, "").trim();
         }
         return null;
       }
 
-      // 問題番号付き行の判定（例: 001 労働基準法は... / 1. ... / ００１ ...）
+      // 番号付き行の判定
+      // 1) 「018」だけの単独行
+      // 2) 「001 労働基準法は…」や「1. …」のように番号＋本文が同じ行にあるもの
       function parseNumberedItem(line) {
         const normalized = toHalfDigits(line.trim());
-        // 行頭が 1〜3桁以上の数字（001, 01, 1 など）で、直後に空白・句点・読点・全角記号または日本語/記号が続くもの
-        // ただし「第1条」「昭和23年」「10月」などは除外
+
+        // 年・月・日・条・号・円・時間などの単位付きは除外
         if (/^(第\d+|\d+年|\d+月|\d+日|\d+号|\d+円|\d+時間|\d+日分)/.test(normalized)) {
           return null;
         }
-        const m = normalized.match(/^0*(\d{1,3})(?:[.．)）:：\s]+)(.+)$/);
-        if (!m) return null;
-        const num = parseInt(m[1], 10);
-        const body = m[2].trim();
-        if (!body) return null;
-        return { num, body };
+
+        // 番号単独行（例: 018）
+        const soloMatch = normalized.match(/^0*(\d{1,3})$/);
+        if (soloMatch) {
+          return {
+            num: parseInt(soloMatch[1], 10),
+            body: ""
+          };
+        }
+
+        // 番号＋本文行（例: 001 本文 / 1. 本文）
+        const withBodyMatch = normalized.match(/^0*(\d{1,3})(?:[.．)）:：\s]+)(.+)$/);
+        if (withBodyMatch) {
+          return {
+            num: parseInt(withBodyMatch[1], 10),
+            body: withBodyMatch[2].trim()
+          };
+        }
+
+        return null;
       }
 
       function parseOutputPattern(rawText, subject, roundCode, sourcePdf) {
@@ -377,11 +392,11 @@
         const questionsByNum = new Map();
         const explanationsByNum = new Map();
 
-        let currentTarget = null; // { type: 'q' | 'e', num: number, chapter: string, parts: string[] }
+        let currentTarget = null;
 
         function flushCurrent() {
           if (!currentTarget) return;
-          const joined = currentTarget.parts.join("\n");
+          const joined = currentTarget.parts.join("\n").trim();
           if (currentTarget.type === "q") {
             const cleanedQ = cleanText(joined, false);
             if (!questionsByNum.has(currentTarget.num)) {
@@ -404,40 +419,30 @@
           currentTarget = null;
         }
 
-        for (const rawLine of lines) {
-          const line = rawLine.trim();
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i].trim();
           if (!line) continue;
 
-          const chapterTitle = parseChapterHeading(line);
-          if (chapterTitle) {
+          const chapTitle = parseChapterHeading(line);
+          if (chapTitle) {
             flushCurrent();
-            currentChapter = chapterTitle;
+            currentChapter = chapTitle;
             continue;
           }
 
           const numbered = parseNumberedItem(line);
           if (numbered) {
             flushCurrent();
-            // 同じ番号がまだ問題に出ていなければ「問題」、すでに出ていれば「解説」とみなす
-            if (!questionsByNum.has(numbered.num)) {
-              currentTarget = {
-                type: "q",
-                num: numbered.num,
-                chapter: currentChapter,
-                parts: [numbered.body]
-              };
-            } else {
-              currentTarget = {
-                type: "e",
-                num: numbered.num,
-                chapter: currentChapter,
-                parts: [numbered.body]
-              };
-            }
+            const isSecondAppearance = questionsByNum.has(numbered.num);
+            currentTarget = {
+              type: isSecondAppearance ? "e" : "q",
+              num: numbered.num,
+              chapter: currentChapter,
+              parts: numbered.body ? [numbered.body] : []
+            };
             continue;
           }
 
-          // 継続行
           if (currentTarget) {
             currentTarget.parts.push(line);
           }
@@ -445,8 +450,10 @@
         flushCurrent();
 
         const allNums = Array.from(
-          new Set([...questionsByNum.keys(), ...explanationsByNum.keys()])
-        ).sort((a, b) => a - b);
+          new Set(Array.from(questionsByNum.keys()).concat(Array.from(explanationsByNum.keys())))
+        ).sort(function (a, b) {
+          return a - b;
+        });
 
         const records = [];
         const issues = {
@@ -457,12 +464,13 @@
         };
         const seenIds = new Set();
 
-        for (const num of allNums) {
+        for (let i = 0; i < allNums.length; i++) {
+          const num = allNums[i];
           const qObj = questionsByNum.get(num);
           const eObj = explanationsByNum.get(num);
           const padded = String(num).padStart(3, "0");
           const safeRound = (roundCode || "out").trim();
-          const id = `${subject}_${safeRound}_${padded}`;
+          const id = subject + "_" + safeRound + "_" + padded;
 
           if (seenIds.has(id)) {
             issues.duplicateId.push(id);
@@ -484,29 +492,29 @@
               answer = "×";
               explanation = explanation.slice(1).trim();
             } else {
-              issues.invalidAnswer.push(`${padded}(先頭: "${firstChar}")`);
+              issues.invalidAnswer.push(padded + '(先頭:"' + firstChar + '")');
             }
           } else {
-            issues.invalidAnswer.push(`${padded}(解説なし)`);
+            issues.invalidAnswer.push(padded + "(解説なし)");
           }
 
           records.push({
-            id,
-            subject,
+            id: id,
+            subject: subject,
             chapter: (qObj && qObj.chapter) || (eObj && eObj.chapter) || "",
-            sourcePdf,
+            sourcePdf: sourcePdf,
             question: qObj ? qObj.question : "",
-            answer,
-            explanation,
+            answer: answer,
+            explanation: explanation,
             initialMemo: ""
           });
         }
 
         return {
-          records,
+          records: records,
           questionCount: questionsByNum.size,
           explanationCount: explanationsByNum.size,
-          issues
+          issues: issues
         };
       }
 
@@ -517,14 +525,25 @@
           .replace(/\r?\n/g, "\\n");
       }
 
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&")
+          .replace(/</g, "<")
+          .replace(/>/g, ">")
+          .replace(/"/g, """);
+      }
+
       function renderCheckAndPreview(result) {
-        const { records, questionCount, explanationCount, issues } = result;
+        const records = result.records;
+        const questionCount = result.questionCount;
+        const explanationCount = result.explanationCount;
+        const issues = result.issues;
 
         if (records.length === 0) {
           checkArea.className = "check-box check-warn";
           checkArea.innerHTML =
             "<strong>番号付きの項目を検出できませんでした。</strong>" +
-            "<div>行頭が <code>001</code> や <code>1.</code> などの番号になっているか、貼り付けたテキストをご確認ください。</div>";
+            "<div>行頭が <code>001</code> や <code>018</code> や <code>1.</code> などの番号になっているか、貼り付けたテキストをご確認ください。</div>";
           previewBody.innerHTML =
             '<tr><td colspan="5" class="muted" style="text-align:center; padding:18px;">番号付きの項目を検出できませんでした</td></tr>';
           jsOutput.value = "window.QUIZ_DATA_LIST = window.QUIZ_DATA_LIST || [];";
@@ -547,71 +566,72 @@
             : "<strong>点検OK：大きな問題は見た当たりません。</strong>"
         );
         lines.push(
-          `抽出件数：問題 ${questionCount} 問 ／ 解説 ${explanationCount} 件 ／ 出力レコード ${records.length} 件`
+          "抽出件数：問題 " +
+            questionCount +
+            " 問 ／ 解説 " +
+            explanationCount +
+            " 件 ／ 出力レコード " +
+            records.length +
+            " 件"
         );
 
         if (questionCount !== explanationCount) {
-          lines.push(`・問題数（${questionCount}）と解説数（${explanationCount}）が一致していません。`);
+          lines.push("・問題数（" + questionCount + "）と解説数（" + explanationCount + "）が一致していません。");
         }
         if (issues.missingQuestion.length > 0) {
-          lines.push(`・問題が見つからない番号：${issues.missingQuestion.join(", ")}`);
+          lines.push("・問題が見つからない番号：" + issues.missingQuestion.join(", "));
         }
         if (issues.missingExplanation.length > 0) {
-          lines.push(`・解説が見つからない番号：${issues.missingExplanation.join(", ")}`);
+          lines.push("・解説が見つからない番号：" + issues.missingExplanation.join(", "));
         }
         if (issues.invalidAnswer.length > 0) {
-          lines.push(`・answer が ○/× 以外になっている項目：${issues.invalidAnswer.join(", ")}`);
+          lines.push("・answer が ○/× 以外になっている項目：" + issues.invalidAnswer.join(", "));
         }
         if (issues.duplicateId.length > 0) {
-          lines.push(`・id の重複：${issues.duplicateId.join(", ")}`);
+          lines.push("・id の重複：" + issues.duplicateId.join(", "));
         }
 
-        checkArea.innerHTML = lines.map((l) => `<li>${l}</li>`).join("");
+        checkArea.innerHTML = lines.map(function (l) {
+          return "<li>" + l + "</li>";
+        }).join("");
 
         previewBody.innerHTML = records
           .slice(0, 30)
-          .map((r) => {
+          .map(function (r) {
             const qShort = r.question.length > 60 ? r.question.slice(0, 60) + "…" : r.question;
             const eShort = r.explanation.length > 60 ? r.explanation.slice(0, 60) + "…" : r.explanation;
-            return `
-              <tr>
-                <td>${escapeHtml(r.id)}</td>
-                <td>${escapeHtml(r.chapter)}</td>
-                <td style="text-align:center; font-weight:bold;">${escapeHtml(r.answer || "？")}</td>
-                <td>${escapeHtml(qShort)}</td>
-                <td>${escapeHtml(eShort)}</td>
-              </tr>
-            `;
+            return (
+              "<tr>" +
+              "<td>" + escapeHtml(r.id) + "</td>" +
+              "<td>" + escapeHtml(r.chapter) + "</td>" +
+              '<td style="text-align:center; font-weight:bold;">' + escapeHtml(r.answer || "？") + "</td>" +
+              "<td>" + escapeHtml(qShort) + "</td>" +
+              "<td>" + escapeHtml(eShort) + "</td>" +
+              "</tr>"
+            );
           })
           .join("");
 
         const jsLines = ["window.QUIZ_DATA_LIST = window.QUIZ_DATA_LIST || [];"];
-        for (const r of records) {
+        for (let i = 0; i < records.length; i++) {
+          const r = records[i];
           jsLines.push(
             "window.QUIZ_DATA_LIST.push({\n" +
-              `  id: "${escapeJsString(r.id)}",\n` +
-              `  subject: "${escapeJsString(r.subject)}",\n` +
-              `  chapter: "${escapeJsString(r.chapter)}",\n` +
-              `  sourcePdf: "${escapeJsString(r.sourcePdf)}",\n` +
-              `  question: "${escapeJsString(r.question)}",\n` +
-              `  answer: "${escapeJsString(r.answer)}",\n` +
-              `  explanation: "${escapeJsString(r.explanation)}",\n` +
-              `  initialMemo: "${escapeJsString(r.initialMemo)}"\n` +
+              '  id: "' + escapeJsString(r.id) + '",\n' +
+              '  subject: "' + escapeJsString(r.subject) + '",\n' +
+              '  chapter: "' + escapeJsString(r.chapter) + '",\n' +
+              '  sourcePdf: "' + escapeJsString(r.sourcePdf) + '",\n' +
+              '  question: "' + escapeJsString(r.question) + '",\n' +
+              '  answer: "' + escapeJsString(r.answer) + '",\n' +
+              '  explanation: "' + escapeJsString(r.explanation) + '",\n' +
+              '  initialMemo: "' + escapeJsString(r.initialMemo) + '"\n' +
               "});"
           );
         }
         jsOutput.value = jsLines.join("\n\n");
       }
 
-      function escapeHtml(str) {
-        return String(str || "")
-          .replace(/&/g, "&")
-          .replace(/</g, "<")
-          .replace(/>/g, ">")
-          .replace(/"/g, """);
-      }
-
-      convertBtn.addEventListener("click", () => {
+      convertBtn.addEventListener("click", function () {
         const pattern = patternSelect.value;
         const subject = subjectInput.value.trim() || "未設定科目";
         const roundCode = roundInput.value.trim() || "out1";
@@ -626,13 +646,11 @@
         }
 
         const result = parseOutputPattern(raw, subject, roundCode, sourcePdf);
-        latestRecords = result.records;
         renderCheckAndPreview(result);
       });
 
-      clearBtn.addEventListener("click", () => {
+      clearBtn.addEventListener("click", function () {
         rawTextInput.value = "";
-        latestRecords = [];
         checkArea.className = "muted";
         checkArea.textContent =
           "まだ変換が実行されていません。「変換＆ざっくり点検を実行」を押してください。";
@@ -641,21 +659,21 @@
         jsOutput.value = "window.QUIZ_DATA_LIST = window.QUIZ_DATA_LIST || [];";
       });
 
-      copyJsBtn.addEventListener("click", async () => {
+      copyJsBtn.addEventListener("click", async function () {
         try {
           await navigator.clipboard.writeText(jsOutput.value);
           alert("JSコードをコピーしました！");
-        } catch {
+        } catch (err) {
           jsOutput.select();
           document.execCommand("copy");
           alert("JSコードをコピーしました！");
         }
       });
 
-      downloadJsBtn.addEventListener("click", () => {
+      downloadJsBtn.addEventListener("click", function () {
         const subject = (subjectInput.value.trim() || "quiz_data").replace(/[\\/:*?"<>|]/g, "_");
         const roundCode = (roundInput.value.trim() || "data").replace(/[\\/:*?"<>|]/g, "_");
-        const filename = `data_${subject}_${roundCode}.js`;
+        const filename = "data_" + subject + "_" + roundCode + ".js";
         const blob = new Blob([jsOutput.value + "\n"], { type: "application/javascript;charset=utf-8" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
