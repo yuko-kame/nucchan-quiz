@@ -64,11 +64,25 @@
   </div>
 
   <script>
+    const NUM_CLASS = "[0-9０-９一二三四五六七八九十百千]+";
+    const CHAPTER_RE = new RegExp(`第\\s*${NUM_CLASS}\\s*章[^【\\n]*`);
+    const SECTION_RE = new RegExp(`【\\s*第\\s*${NUM_CLASS}\\s*節[^】]*】`);
+    const HEADING_ONLY_RE = new RegExp(
+      `^(?:第\\s*${NUM_CLASS}\\s*章[^【\\n]*)?(?:【\\s*第\\s*${NUM_CLASS}\\s*節[^】]*】)?(?:[\\s ]*[0-9０-９]{1,4})?$`
+    );
+
     const NOISE_PATTERNS = [
       /^$/,
-      /^(?:第?\d+章|【第?\d+節.*】|第?\s*\d+\s*(?:頁|ページ)|[-―─—]+\s*\d+\s*[-―─—]+|\d+\s*\/\s*\d+)$/,
+      new RegExp(`^第?\\s*${NUM_CLASS}\\s*(?:頁|ページ)$`),
+      /^[-―─—]+\s*[0-9０-９]+\s*[-―─—]+$/, /^[0-9０-９]+\s*\/\s*[0-9０-９]+$/,
       /(著作権|無断転載|転載禁止|再販売|複製禁止|管理コード|お問い合わせ|サービス窓口|サポートセンター|ご連絡いただけると幸いです)/
     ];
+
+    function toHalfWidthNum(str) {
+      return String(str || "").replace(/[０-９]/g, (ch) =>
+        String.fromCharCode(ch.charCodeAt(0) - 0xfee0)
+      );
+    }
 
     function isNoiseLine(line) {
       const t = line.trim();
@@ -76,28 +90,93 @@
       return NOISE_PATTERNS.some((re) => re.test(t));
     }
 
-    // 改行結合・数字周りスペース詰め・根拠と解説の区切り全角スペース整形
-    function cleanText(raw) {
+    // 章・節見出しの抽出（例：「第２章 労働契約【第１節 労働契約の締結と解除】 12」→「第2章 労働契約／第1節 労働契約の締結と解除」）
+    function extractChapterLabel(line) {
+      const chMatch = line.match(CHAPTER_RE);
+      const secMatch = line.match(SECTION_RE);
+      const parts = [];
+      if (chMatch) {
+        parts.push(toHalfWidthNum(chMatch[0]).replace(/\s+/g, " ").trim());
+      }
+      if (secMatch) {
+        const cleanSec = toHalfWidthNum(secMatch[0])
+          .replace(/^【\s*|\s*】$/g, "")
+          .replace(/\s+/g, " ")
+          .trim();
+        parts.push(cleanSec);
+      }
+      return parts.length > 0 ? parts.join("／") : null;
+    }
+
+    // 行末や文末にくっついた見出し・節番号を除去
+    function stripTrailingHeadingAndNumber(text) {
+      let s = String(text || "").trim();
+      const tailHeadingRe = new RegExp(
+        `(?:[\\s ]*(?:第\\s*${NUM_CLASS}\\s*章[^【\\n]*)?(?:【\\s*第\\s*${NUM_CLASS}\\s*節[^】]*】)[\\s ]*[0-9０-９]{0,4}|[\\s ]+第\\s*${NUM_CLASS}\\s*章[^0-9０-９\\n]{1,25}[\\s ]*[0-9０-９]{0,4})\\s*$`
+      );
+      while (tailHeadingRe.test(s)) {
+        s = s.replace(tailHeadingRe, "").trim();
+      }
+      return s;
+    }
+
+    // 問題文の整形（改行結合・数字周り空白整理・不要見出し除去）
+    function cleanQuestionText(raw) {
       let s = raw
         .replace(/\r\n/g, "\n")
         .replace(/\r/g, "\n")
-        .replace(/\n+/g, "") // 改行は半角スペースなしで結合
-        .replace(/[□■◆◇▶・]+/g, ""); // 記号の除去（必要に応じて調整）
+        .split("\n")
+        .map((l) => l.trim())
+        .filter((l) => !HEADING_ONLY_RE.test(l))
+        .join("")
+        .replace(/[□■◆◇▶・]+/g, "");
 
-      // 数字まわりの不要なスペースを詰める
+      s = stripTrailingHeadingAndNumber(s);
+
+      s = s
+        .replace(/(\d)\s+([条項号日週間か月年月分厘割%％])/g, "$1$2")
+        .replace(/(第|法|則|令|約)\s+(\d)/g, "$1$2")
+        .replace(/(\d+)\s*分の\s*(\d+)/g, "$1分の$2")
+        .replace(/(\d+)\s*(か月|ヶ月|箇月)\s*(平均|間|以上|以内|未満)?/g, "$1$2$3")
+        .replace(/ {2,}/g, " ")
+        .trim();
+
+      return s;
+    }
+
+    // 解説文の整形（根拠条文・通達・判例と解説本文を改行で分離）
+    function cleanExplanationText(raw) {
+      let s = raw
+        .replace(/\r\n/g, "\n")
+        .replace(/\r/g, "\n")
+        .split("\n")
+        .map((l) => l.trim())
+        .filter((l) => !HEADING_ONLY_RE.test(l))
+        .join("")
+        .replace(/[□■◆◇▶・]+/g, "");
+
+      s = stripTrailingHeadingAndNumber(s);
+
       s = s
         .replace(/(\d)\s+([条項号日週間か月年月分厘割%％])/g, "$1$2")
         .replace(/(第|法|則|令|約)\s+(\d)/g, "$1$2")
         .replace(/(\d+)\s*分の\s*(\d+)/g, "$1分の$2")
         .replace(/(\d+)\s*(か月|ヶ月|箇月)\s*(平均|間|以上|以内|未満)?/g, "$1$2$3");
 
-      // 根拠（例：法17条、法別表第1、平11.3.31基発168号、最判など）と解説本文の間に全角スペース1つ
-      s = s.replace(
-        /((?:法別表第?\d+|(?:法|則|令|労基法|安衛法|労災法|雇用保険法|徴収法|労一|社一|健保法|国年法|厚年法)第?\d+条(?:の\d+)?(?:第\d+項)?(?:第\d+号)?|(?:最判|最高裁|昭\d+\.?\d+\.?\d+|平\d+\.?\d+\.?\d+|令\d+\.?\d+\.?\d+)(?:\s*(?:基発|基収|通達|号|判例|判決|決定)[^\s ]*)*))(?![\s ]|$)/g,
-        "$1 "
+      // 先頭の根拠（条文・通達・判例・最高裁判決名など）と解説本文の間に改行を挿入
+      const citationPrefixRe = new RegExp(
+        `^((?:法別表第?\\s*[0-9０-９]+|(?:法|則|令|労基法|安衛法|労災法|雇用保険法|徴収法|労一|社一|健保法|国年法|厚年法|労働組合法|労働者派遣法|法附則)\\s*[0-9０-９]+(?:条(?:の\\s*[0-9０-９]+)?(?:第\\s*[0-9０-９]+\\s*項)?(?:第\\s*[0-9０-９]+\\s*号)?|[･・][0-9０-９]+(?:条|項|号)?)|(?:最判|最高裁|改訂新版労基法コンメンタール|民法|[昭平令]\\s*[0-9０-９]+\\.[0-9０-９]+\\.[0-9０-９]+)(?:[^\\s、。・「【（\\n]{0,24}(?:基発|基収|通達|号|判例|判決|決定|事件|告|令5\\.3\\.30)?[0-9０-９]*号?)?)(?:[\\s 、]+(?:法別表第?\\s*[0-9０-９]+|(?:法|則|令|労基法|安衛法|労災法|雇用保険法|徴収法|労一|社一|健保法|国年法|厚年法|労働組合法|労働者派遣法|法附則)\\s*[0-9０-９]+(?:条(?:の\\s*[0-9０-９]+)?(?:第\\s*[0-9０-９]+\\s*項)?(?:第\\s*[0-9０-９]+\\s*号)?|[･・][0-9０-９]+(?:条|項|号)?)|(?:最判|最高裁|民法|[昭平令]\\s*[0-9０-９]+\\.[0-9０-９]+\\.[0-9０-９]+)[^\\s、。・「【（\\n]{0,24}(?:基発|基収|通達|号|判例|判決|決定|事件|告)?[0-9０-９]*号?))*[\\s ]*`
       );
 
-      // 連続する全角スペースを1つに整える
+      const m = s.match(citationPrefixRe);
+      if (m && m[0] && m[0].length < s.length) {
+        const basis = m[0].trim();
+        const body = s.slice(m[0].length).replace(/^[\s ]+/, "").trim();
+        if (basis && body) {
+          s = `${basis}\n${body}`;
+        }
+      }
+
       s = s.replace(/ {2,}/g, " ").trim();
       return s;
     }
@@ -118,27 +197,48 @@
         .map((l) => l.trim())
         .filter((l) => !isNoiseLine(l));
 
-      // 単独の数字行（例：「001」「129」）または「問1」「1.」を番号とみなす
       const numOnlyRe = /^0*\d{1,4}$/;
       const prefixNumRe = /^(?:問\s*0*(\d+)|Q\s*0*(\d+)|【?0*(\d+)】?[\.．\)）:：])/i;
 
       const rawBlocks = [];
       let currentNum = null;
+      let currentChapter = "労基法";
       let currentLines = [];
+      let justSawHeading = false;
 
       function flushBlock() {
         if (currentNum !== null && currentLines.length > 0) {
-          rawBlocks.push({ num: currentNum, lines: currentLines });
+          rawBlocks.push({
+            num: currentNum,
+            chapter: currentChapter,
+            lines: currentLines
+          });
         }
         currentNum = null;
         currentLines = [];
       }
 
       for (const line of lines) {
+        const extractedChap = extractChapterLabel(line);
+        if (extractedChap) {
+          currentChapter = extractedChap;
+        }
+
+        if (HEADING_ONLY_RE.test(line)) {
+          justSawHeading = true;
+          continue;
+        }
+
         if (numOnlyRe.test(line)) {
+          // 見出し直後の単独数字（例：「【第２節 労働憲章】」の次の「15」）は節番号・ページ番号とみなす
+          if (justSawHeading) {
+            justSawHeading = false;
+            continue;
+          }
           flushBlock();
-          currentNum = String(Number(line)); // "001" -> "1"
+          currentNum = String(Number(line));
         } else if (prefixNumRe.test(line)) {
+          justSawHeading = false;
           flushBlock();
           const m = line.match(prefixNumRe);
           const n = m[1] || m[2] || m[3];
@@ -146,18 +246,22 @@
           const rest = line.replace(prefixNumRe, "").trim();
           if (rest) currentLines.push(rest);
         } else if (currentNum !== null) {
+          justSawHeading = false;
           currentLines.push(line);
         }
       }
       flushBlock();
 
-      // 同じ問題番号のブロックをまとめる（前半：問題文、後半：○/×＋解説）
       const grouped = new Map();
       for (const blk of rawBlocks) {
         if (!grouped.has(blk.num)) {
-          grouped.set(blk.num, { num: blk.num, parts: [] });
+          grouped.set(blk.num, { num: blk.num, chapter: blk.chapter, parts: [] });
         }
-        grouped.get(blk.num).parts.push(blk.lines);
+        const entry = grouped.get(blk.num);
+        if (blk.chapter && blk.chapter !== "労基法") {
+          entry.chapter = blk.chapter;
+        }
+        entry.parts.push(blk.lines);
       }
 
       const items = [];
@@ -194,8 +298,8 @@
           }
         }
 
-        const qClean = cleanText(questionLines.join("\n"));
-        const eClean = cleanText(answerLines.join("\n"));
+        const qClean = cleanQuestionText(questionLines.join("\n"));
+        const eClean = cleanExplanationText(answerLines.join("\n"));
 
         if (!qClean) {
           warnings.push(`番号${entry.num}: 問題文が空です`);
@@ -208,7 +312,7 @@
         items.push({
           id: items.length + 1,
           subject: "労働基準法",
-          chapter: "労基法",
+          chapter: entry.chapter || "労基法",
           sourcePdf: "2027OUT労働基準法",
           question: qClean,
           answer: ans || "×",
