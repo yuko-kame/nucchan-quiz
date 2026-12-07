@@ -349,6 +349,7 @@
       border-radius: 16px;
       padding: 18px;
       margin: 12px 0 18px;
+      white-space: pre-line;
     }
 
     /* ○×ボタン */
@@ -455,6 +456,10 @@
       font-size: 1rem;
     }
 
+    .explanation-box > div {
+      white-space: pre-line;
+    }
+
     .explanation-label {
       font-weight: bold;
       color: #c94c68;
@@ -554,6 +559,7 @@
     .review-item-q {
       font-weight: bold;
       margin-bottom: 8px;
+      white-space: pre-line;
     }
 
     .review-item-exp {
@@ -561,6 +567,7 @@
       background: #fff6f8;
       padding: 10px;
       border-radius: 10px;
+      white-space: pre-line;
     }
 
     .data-status {
@@ -774,7 +781,6 @@
   <!-- 外部問題データファイル読み込み（同じフォルダにあれば自動読み込み） -->
   <script src="data_rouki_output.js"></script>
   <script>
-    // 外部JSファイルが未配置の場合でもそのまま動かせる内蔵データ（8問）
     const FALLBACK_QUIZ_DATA = [
       {
         id: "rouki_2027out1_001",
@@ -783,7 +789,7 @@
         sourcePdf: "2027OUT労働基準法第1回テキスト",
         question: "労働基準法（以下「法」という）の適用事業の範囲は、労働者を使用する事業又は事務所であって、「法別表第1」に列挙された業種においてのみ適用を受ける。",
         answer: "×",
-        explanation: "【法別表第1】労働者を使用する事業又は事務所は、その「種類を問わず」労働基準法の適用を受けるものであり、法別表第1に掲げる事業にのみ適用されるのではない。",
+        explanation: "【法別表第1】\n労働者を使用する事業又は事務所は、その「種類を問わず」労働基準法の適用を受けるものであり、法別表第1に掲げる事業にのみ適用されるのではない。",
         initialMemo: ""
       },
       {
@@ -793,7 +799,7 @@
         sourcePdf: "2027OUT労働基準法第1回テキスト",
         question: "事業主又は労働者が外国人である場合は、法令又は条約に特別の定めがある場合を除き、労働基準法は適用されない。",
         answer: "×",
-        explanation: "【平11.3.31 基発168号】我が国で行われる事業であれば、事業主又は労働者が「外国人であると否とを問わず」、法令又は条約に特別の定めがある場合を除き、労働基準法の「適用」がある。",
+        explanation: "【平11.3.31 基発168号】\n我が国で行われる事業であれば、事業主又は労働者が「外国人であると否とを問わず」、法令又は条約に特別の定めがある場合を除き、労働基準法の「適用」がある。",
         initialMemo: ""
       },
       {
@@ -803,7 +809,7 @@
         sourcePdf: "2027OUT労働基準法第1回テキスト",
         question: "この法律上の適用事業の単位として、食品製造工場内の製造ライン現場と当該施設内の従業員食堂の調理場とは、それぞれが一の独立した事業となり得る。",
         answer: "○",
-        explanation: "【平11.3.31 基発168号】設問のとおりである。一の場所であっても、著しく労働の態様が異なっている部門がある場合に、その部門が主たる部門との関連において雇用管理や業務内容等が明確に区分され、かつ、主たる部門と切り離して適用することによって労働基準法がより適切に運用できる場合には、その部門は一の独立した事業とされる。",
+        explanation: "【平11.3.31 基発168号】\n設問のとおりである。一の場所であっても、著しく労働の態様が異なっている部門がある場合に、その部門が主たる部門との関連において雇用管理や業務内容等が明確に区分され、かつ、主たる部門と切り離して適用することによって労働基準法がより適切に運用できる場合には、その部門は一の独立した事業とされる。",
         initialMemo: ""
       },
       {
@@ -813,7 +819,7 @@
         sourcePdf: "2027OUT労働基準法第1回テキスト",
         question: "法第1条によれば、労働条件は、労働者が最低限度の生活を営むための必要を充たすべきものでなければならない。",
         answer: "×",
-        explanation: "【法1条1項】労働条件は、労働者が「人たるに値する生活」を営むための必要を充たすべきものでなければならない。",
+        explanation: "【法1条1項】\n労働条件は、労働者が「人たるに値する生活」を営むための必要を充たすべきものでなければならない。",
         initialMemo: ""
       },
       {
@@ -823,7 +829,7 @@
         sourcePdf: "2027OUT労働基準法第1回テキスト",
         question: "「労働条件」とは、賃金、労働時間、雇入れ及び労働契約の終了、災害補償、寄宿舎等に関する条件を含む、労働者の職場における一切の待遇をいう。",
         answer: "×",
-        explanation: "【法1条、昭63.3.14 基発150号】「雇入れ（採用）」は、労働条件に含まれていない。",
+        explanation: "【法1条、昭63.3.14 基発150号】\n「雇入れ（採用）」は、労働条件に含まれていない。",
         initialMemo: ""
       },
       {
@@ -833,7 +839,7 @@
         sourcePdf: "2027OUT労働基準法第1回テキスト",
         question: "労働協約、就業規則及び労働契約を遵守し、誠実にその義務を履行しなければならないのは労働者であり、使用者ではない。",
         answer: "×",
-        explanation: "【法2条2項】「労働者及び使用者」は、労働協約、就業規則及び労働契約を遵守し、誠実に「各々」その義務を履行しなければならない。",
+        explanation: "【法2条2項】\n「労働者及び使用者」は、労働協約、就業規則及び労働契約を遵守し、誠実に「各々」その義務を履行しなければならない。",
         initialMemo: ""
       },
       {
@@ -843,7 +849,7 @@
         sourcePdf: "2027OUT労働基準法第1回テキスト",
         question: "労使協定は、その事業場に使用されているすべての労働者の過半数の意思を問うものではなく、その適用の対象となる労働者の過半数の意思を問うものである。",
         answer: "×",
-        explanation: "【平11.3.31 基発168号】労使協定は、その適用の対象となる労働者の過半数の意思を問うものではなく、その事業場に使用されている「すべての労働者の過半数の意思を問うもの」である。",
+        explanation: "【平11.3.31 基発168号】\n労使協定は、その適用の対象となる労働者の過半数の意思を問うものではなく、その事業場に使用されている「すべての労働者の過半数の意思を問うもの」である。",
         initialMemo: ""
       },
       {
@@ -853,7 +859,7 @@
         sourcePdf: "2027OUT労働基準法第1回テキスト",
         question: "労働協約には民事上の拘束力が認められているが、労使協定には、原則として、いわゆる免罰的効果しか認められていない。",
         answer: "○",
-        explanation: "【労働組合法 16条ほか】設問のとおりである。したがって、労働者を拘束する（つまり、命令に従わせる）ためには、別途労働協約、就業規則又は労働契約のいずれかに定めておく必要がある。",
+        explanation: "【労働組合法 16条ほか】\n設問のとおりである。したがって、労働者を拘束する（つまり、命令に従わせる）ためには、別途労働協約、就業規則又は労働契約のいずれかに定めておく必要がある。",
         initialMemo: ""
       }
     ];
@@ -864,13 +870,11 @@
 
     const QUESTION_MAP = new Map(ALL_QUESTIONS.map(q => [q.id, q]));
 
-    // localStorage キー
     const STORAGE_KEYS = {
       STATS: "nucchan_sharoshi_stats_v1",
       SESSION: "nucchan_sharoshi_session_v1"
     };
 
-    // 学習履歴（問題ごとの不正解回数・要確認フラグ・メモ）
     let userStats = loadUserStats();
 
     function loadUserStats() {
@@ -900,7 +904,6 @@
       return userStats[id];
     }
 
-    // 中断セッション管理
     let sessionState = null;
 
     function saveSessionState() {
@@ -918,7 +921,6 @@
         if (!parsed || !Array.isArray(parsed.questionIds) || parsed.questionIds.length === 0) {
           return null;
         }
-        // 現在の問題データに存在するIDのみ有効化
         const validIds = parsed.questionIds.filter(id => QUESTION_MAP.has(id));
         if (validIds.length === 0 || parsed.currentIndex >= validIds.length) {
           return null;
@@ -937,7 +939,6 @@
       } catch (e) {}
     }
 
-    // UI要素参照
     const homeScreen = document.getElementById("home-screen");
     const quizScreen = document.getElementById("quiz-screen");
     const resultScreen = document.getElementById("result-screen");
@@ -961,7 +962,6 @@
 
     let selectedMode = "all";
 
-    // 初期化処理
     function initApp() {
       populateSubjects();
       populateChapters();
@@ -1034,7 +1034,6 @@
       }
     }
 
-    // データ移行（コピー＆貼り付け復元）
     function setTransferStatus(text, isError = false) {
       transferMsg.textContent = text;
       transferMsg.style.color = isError ? "#b73347" : "#1f6e48";
@@ -1081,7 +1080,6 @@
       }
     });
 
-    // イベント登録（ホーム画面）
     subjectSelect.addEventListener("change", () => {
       populateChapters();
       updateModeCounts();
@@ -1146,7 +1144,6 @@
       renderCurrentQuestion();
     });
 
-    // 画面切り替え
     function showHomeScreen() {
       homeScreen.classList.remove("hidden");
       quizScreen.classList.add("hidden");
@@ -1168,20 +1165,17 @@
       resultScreen.classList.remove("hidden");
     }
 
-    // 問題描画
     function renderCurrentQuestion() {
       const qId = sessionState.questionIds[sessionState.currentIndex];
       const q = QUESTION_MAP.get(qId);
       const stat = getQuestionStat(qId);
 
-      // 表示時点でも中断データを自動保存
       saveSessionState();
 
       const total = sessionState.questionIds.length;
       const currentNum = sessionState.currentIndex + 1;
       document.getElementById("quiz-progress").textContent = `第 ${currentNum} 問 / 全 ${total} 問`;
 
-      // 出題元バッジ
       const badgeEl = document.getElementById("quiz-source-badge");
       if (q.sourcePdf && q.sourcePdf.includes("オリジナル")) {
         badgeEl.textContent = "オリジナル問題";
@@ -1189,13 +1183,11 @@
         badgeEl.textContent = q.sourcePdf ? `PDFの記述通り（${q.sourcePdf}）` : "PDFの記述通り";
       }
 
-      // 要確認スターボタン状態
       updateStarButton(stat.starred);
 
       document.getElementById("quiz-chapter").textContent = `${q.subject} ＞ ${q.chapter}`;
       document.getElementById("quiz-question").textContent = q.question;
 
-      // メモ欄セット
       document.getElementById("quiz-memo").value = stat.memo || "";
       document.getElementById("memo-saved-status").textContent = "";
 
@@ -1212,7 +1204,6 @@
         nucchanSpeech.textContent = "文章の語尾やキーワードに注意しながら、○か×かを選んでみましょう！";
       }
 
-      // 最終問題の場合はボタン文言変更
       const btnNext = document.getElementById("btn-next");
       btnNext.textContent = (currentNum === total) ? "結果画面を見る ≫" : "次の問題へ進む ≫";
     }
@@ -1228,7 +1219,6 @@
       }
     }
 
-    // 要確認トグル
     document.getElementById("btn-star").addEventListener("click", () => {
       const qId = sessionState.questionIds[sessionState.currentIndex];
       const stat = getQuestionStat(qId);
@@ -1237,7 +1227,6 @@
       updateStarButton(stat.starred);
     });
 
-    // メモ自動保存
     document.getElementById("quiz-memo").addEventListener("input", (e) => {
       const qId = sessionState.questionIds[sessionState.currentIndex];
       const stat = getQuestionStat(qId);
@@ -1246,7 +1235,6 @@
       document.getElementById("memo-saved-status").textContent = "保存しました";
     });
 
-    // ○・×・スキップ解答処理
     document.getElementById("btn-maru").addEventListener("click", () => handleAnswer("○"));
     document.getElementById("btn-batsu").addEventListener("click", () => handleAnswer("×"));
     document.getElementById("btn-skip").addEventListener("click", () => handleAnswer("SKIP"));
@@ -1262,7 +1250,6 @@
       if (choice === q.answer) {
         sessionState.correctCount += 1;
       } else {
-        // 不正解またはスキップは復習リスト対象＆不正解カウント加算
         stat.wrongCount += 1;
         if (!sessionState.wrongIdsInSession.includes(qId)) {
           sessionState.wrongIdsInSession.push(qId);
@@ -1301,7 +1288,6 @@
       document.getElementById("quiz-explanation").textContent = q.explanation;
     }
 
-    // 次の問題へ進む
     document.getElementById("btn-next").addEventListener("click", () => {
       const nextIndex = sessionState.currentIndex + 1;
       if (nextIndex >= sessionState.questionIds.length) {
@@ -1316,20 +1302,17 @@
       }
     });
 
-    // クイズ途中でホームへ戻る（中断データは保持）
     document.getElementById("btn-back-home").addEventListener("click", () => {
       saveSessionState();
       showHomeScreen();
     });
 
-    // 全問終了・結果画面
     function finishQuiz() {
       const total = sessionState.questionIds.length;
       const correct = sessionState.correctCount;
       const rate = Math.round((correct / total) * 100);
       const wrongIds = [...sessionState.wrongIdsInSession];
 
-      // 全問解き終えたタイミングで中断データをクリア
       clearSessionState();
 
       document.getElementById("result-score").textContent = `${total}問中 ${correct}問 正解（${rate}%）`;
@@ -1374,11 +1357,10 @@
         .replace(/&/g, "&")
         .replace(/</g, "<")
         .replace(/>/g, ">")
-        .replace(/"/g, "")
-        .replace(/'/g, "");
+        .replace(/"/g, """)
+        .replace(/'/g, "'");
     }
 
-    // 起動
     initApp();
   </script>
 </body>
