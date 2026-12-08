@@ -124,6 +124,12 @@
     color: var(--accent-rose);
   }
 
+  .btn-mini {
+    padding: 4px 9px;
+    font-size: 0.78rem;
+    border-radius: 8px;
+  }
+
   .card {
     background: var(--bg-card);
     border: 1px solid var(--border-soft);
@@ -201,11 +207,51 @@
     margin: 0;
   }
 
+  .chapter-group {
+    border: 1px solid var(--border-soft);
+    border-radius: 14px;
+    background: var(--bg-main);
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+
+  .chapter-summary {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 14px;
+    background: var(--bg-soft);
+    font-weight: 700;
+    color: var(--accent-warm-dark);
+    cursor: pointer;
+  }
+
+  .chapter-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .chapter-title-text {
+    flex: 1;
+    min-width: 180px;
+  }
+
+  .chapter-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .chapter-body {
+    padding: 10px 12px 12px;
+  }
+
   .unit-list {
     display: grid;
     grid-template-columns: 1fr;
     gap: 8px;
-    margin-top: 8px;
   }
 
   @media (min-width: 600px) {
@@ -220,7 +266,7 @@
     justify-content: space-between;
     gap: 8px;
     padding: 9px 12px;
-    background: var(--bg-main);
+    background: var(--bg-card);
     border: 1px solid var(--border-soft);
     border-radius: 12px;
     font-size: 0.9rem;
@@ -482,11 +528,11 @@
     </div>
 
     <h2>3. 単元（節）を選ぶ</h2>
-    <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+    <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
       <button type="button" class="btn-secondary" onclick="setAllUnits(true)">すべて選択</button>
       <button type="button" class="btn-secondary" onclick="setAllUnits(false)">すべて解除</button>
     </div>
-    <div id="unitList" class="unit-list"></div>
+    <div id="unitList"></div>
 
     <div class="start-area">
       <div class="pool-summary" id="poolCountText">対象：0問</div>
@@ -541,6 +587,7 @@
 <script>
 (function() {
   const STORAGE_KEY = "nucchan_quiz_progress_v1";
+  const UNIT_KEY_SEP = ":::";
 
   let allQuestions = [];
   let filteredQuestions = [];
@@ -554,6 +601,15 @@
 
   function escapeHtml(str) {
     return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function makeUnitKey(chapter, unit) {
+    return `${chapter}${UNIT_KEY_SEP}${unit}`;
   }
 
   function loadProgress() {
@@ -580,8 +636,35 @@
     }
   }
 
+  // 将来「ツボ択一式編」「過去10編」や他科目を追加する際も、
+  // データ側に majorChapter / chapterGroup があれば優先し、なければフォールバックで章を補完する
+  function resolveChapterName(item, sectionName, numericId) {
+    if (item.majorChapter && String(item.majorChapter).trim()) {
+      return String(item.majorChapter).trim();
+    }
+    if (item.chapterGroup && String(item.chapterGroup).trim()) {
+      return String(item.chapterGroup).trim();
+    }
+
+    const subj = String(item.subject || "");
+    if (!subj || subj === "労働基準法") {
+      if (numericId >= 1 && numericId <= 31) return "第1章 総則";
+      if (numericId >= 32 && numericId <= 67) return "第2章 労働契約";
+      if (numericId >= 68 && numericId <= 80) return "第3章 賃金";
+      if (numericId >= 81 && numericId <= 164) return "第4章 労働時間・休憩・休日・年次有給休暇";
+      if (numericId >= 165 && numericId <= 179) return "第5章 年少者";
+      if (numericId >= 180 && numericId <= 189) return "第6章 妊産婦等";
+      if (numericId >= 190 && numericId <= 193) return "第7章 技能者の養成・災害補償";
+      if (numericId >= 194 && numericId <= 203) return "第8章 就業規則";
+      if (numericId >= 204 && numericId <= 209) return "第9章 寄宿舎・監督機関";
+      if (numericId >= 210 && numericId <= 219) return "第10章 雑則・罰則";
+    }
+
+    return sectionName ? "その他の単元" : "未分類";
+  }
+
   function normalizeQuestions() {
-  const source = Array.isArray(window.QUIZ_DATA_LIST)
+    const source = Array.isArray(window.QUIZ_DATA_LIST)
       ? window.QUIZ_DATA_LIST
       : (Array.isArray(window.QUIZ_DATA)
         ? window.QUIZ_DATA
@@ -589,7 +672,10 @@
 
     allQuestions = source.map((item, idx) => {
       const id = String(item.id || item.no || String(idx + 1).padStart(3, "0"));
-      const unit = String(item.unit || item.section || item.chapter || "未分類");
+      const numericId = Number(item.id || item.no || (idx + 1));
+      const unit = String(item.unit || item.section || item.chapter || "未分類").trim() || "未分類";
+      const chapter = resolveChapterName(item, unit, numericId);
+      const unitKey = makeUnitKey(chapter, unit);
       const question = String(item.question || item.q || item.text || "");
       let answer = item.answer;
       if (typeof answer === "string") {
@@ -602,7 +688,9 @@
       const pastInfo = String(item.pastInfo || item.past || "");
       return {
         id,
+        chapter,
         unit,
+        unitKey,
         question,
         answer,
         explanation,
@@ -613,31 +701,82 @@
     });
   }
 
-  function getUniqueUnits() {
-    const map = new Map();
+  function getGroupedUnits() {
+    const chapterMap = new Map();
+
     for (const q of allQuestions) {
-      map.set(q.unit, (map.get(q.unit) || 0) + 1);
+      if (!chapterMap.has(q.chapter)) {
+        chapterMap.set(q.chapter, {
+          chapter: q.chapter,
+          totalCount: 0,
+          units: new Map()
+        });
+      }
+      const chObj = chapterMap.get(q.chapter);
+      chObj.totalCount += 1;
+
+      if (!chObj.units.has(q.unitKey)) {
+        chObj.units.set(q.unitKey, {
+          unit: q.unit,
+          unitKey: q.unitKey,
+          count: 0
+        });
+      }
+      chObj.units.get(q.unitKey).count += 1;
     }
-    return Array.from(map.entries()).map(([unit, count]) => ({ unit, count }));
+
+    return Array.from(chapterMap.values()).map(chObj => ({
+      chapter: chObj.chapter,
+      totalCount: chObj.totalCount,
+      units: Array.from(chObj.units.values())
+    }));
   }
+
+  window.setChapterUnits = function(chapterIndex, checked) {
+    const groupEl = document.getElementById("chapter_group_" + chapterIndex);
+    if (!groupEl) return;
+    groupEl.querySelectorAll(".unit-checkbox").forEach(cb => {
+      cb.checked = checked;
+    });
+    updatePoolCount();
+  };
 
   function renderUnitList() {
     const container = document.getElementById("unitList");
-    const units = getUniqueUnits();
-    if (units.length === 0) {
+    const groups = getGroupedUnits();
+    if (groups.length === 0) {
       container.innerHTML = "<div class='status-note'>単元データがありません。</div>";
       return;
     }
-    container.innerHTML = units.map((u, i) => {
-      const inputId = "unit_cb_" + i;
+
+    let cbCounter = 0;
+    container.innerHTML = groups.map((grp, gIdx) => {
+      const unitCardsHtml = grp.units.map(u => {
+        const inputId = "unit_cb_" + (cbCounter++);
+        return `
+          <div class="unit-item">
+            <label for="${inputId}">
+              <input type="checkbox" id="${inputId}" class="unit-checkbox" value="${escapeHtml(u.unitKey)}" checked onchange="updatePoolCount()">
+              <span>${escapeHtml(u.unit)}</span>
+            </label>
+            <span class="unit-count">${u.count}問</span>
+          </div>
+        `;
+      }).join("");
+
       return `
-        <div class="unit-item">
-          <label for="${inputId}">
-            <input type="checkbox" id="${inputId}" class="unit-checkbox" value="${escapeHtml(u.unit)}" checked onchange="updatePoolCount()">
-            <span>${escapeHtml(u.unit)}</span>
-          </label>
-          <span class="unit-count">${u.count}問</span>
-        </div>
+        <details class="chapter-group" id="chapter_group_${gIdx}" open>
+          <summary class="chapter-summary">
+            <span class="chapter-title-text">${escapeHtml(grp.chapter)}（${grp.totalCount}問）</span>
+            <span class="chapter-actions" onclick="event.stopPropagation();">
+              <button type="button" class="btn-secondary btn-mini" onclick="setChapterUnits(${gIdx}, true)">章全選択</button>
+              <button type="button" class="btn-secondary btn-mini" onclick="setChapterUnits(${gIdx}, false)">章解除</button>
+            </span>
+          </summary>
+          <div class="chapter-body">
+            <div class="unit-list">${unitCardsHtml}</div>
+          </div>
+        </details>
       `;
     }).join("");
   }
@@ -671,7 +810,7 @@
     const selectedUnits = getSelectedUnits();
     const mode = getSelectedMode();
 
-    let list = allQuestions.filter(q => selectedUnits.has(q.unit));
+    let list = allQuestions.filter(q => selectedUnits.has(q.unitKey));
 
     if (mode === "review") {
       list = list.filter(q => Boolean(progressData.reviews[q.id]));
@@ -789,6 +928,7 @@
       btnHome.classList.add("btn-secondary");
     }
   }
+
   function showExplanation(q, userAnswer, isCorrect) {
     const verdictEl = document.getElementById("verdictBanner");
     const correctLabel = q.answer ? "○（正しい）" : "×（誤り）";
