@@ -1,448 +1,933 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ぬっちゃんの社労士一問一答ナビ</title>
-  <style>
-    :root {
-      --bg: #fdf8f5;
-      --card: #ffffff;
-      --ink: #2b2623;
-      --muted: #6e655f;
-      --accent: #b85d6b;
-      --accent-soft: #f9ecee;
-      --border: #eadfd9;
-      --ok: #2e7d5b;
-      --ng: #b84a39;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Meiryo", sans-serif;
-      background: var(--bg);
-      color: var(--ink);
-      line-height: 1.7;
-    }
-    .wrap {
-      max-width: 820px;
-      margin: 0 auto;
-      padding: 20px 16px 64px;
-    }
-    .header-card, .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 20px;
-      margin-bottom: 16px;
-      box-shadow: 0 2px 10px rgba(43, 38, 35, 0.04);
-    }
-    .nav-row {
-      display: flex;
-      gap: 14px;
-      align-items: center;
-    }
-    .avatar {
-      width: 56px;
-      height: 56px;
-      border-radius: 50%;
-      background: var(--accent-soft);
-      border: 2px solid var(--accent);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 28px;
-      flex-shrink: 0;
-    }
-    h1 {
-      margin: 0 0 4px;
-      font-size: 1.25rem;
-    }
-    .sub {
-      margin: 0;
-      color: var(--muted);
-      font-size: 0.92rem;
-    }
-    label {
-      display: block;
-      font-weight: 700;
-      margin: 12px 0 6px;
-      font-size: 0.95rem;
-    }
-    select, button, textarea {
-      font-family: inherit;
-      font-size: 1rem;
-    }
-    select {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: #fff;
-      color: var(--ink);
-    }
-    .mode-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin-top: 8px;
-    }
-    .mode-btn {
-      padding: 12px 8px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: #fff;
-      cursor: pointer;
-      text-align: center;
-    }
-    .mode-btn.active {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-      font-weight: 700;
-    }
-    .primary-btn {
-      width: 100%;
-      margin-top: 16px;
-      padding: 14px;
-      border: none;
-      border-radius: 12px;
-      background: var(--accent);
-      color: #fff;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .choice-row {
-      display: grid;
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ぬっちゃんクイズ｜令和9年度 社労士試験 労基法</title>
+<style>
+:root {
+    --bg-main: #fdf8fb;
+    --bg-card: #ffffff;
+    --bg-soft: #f7eef8;
+    --accent-warm: #e57a9c;
+    --accent-warm-dark: #c4577b;
+    --accent-mint: #3b82a6;
+    --accent-mint-soft: #eaf5fb;
+    --accent-rose: #d95b7b;
+    --accent-rose-soft: #fdecef;
+    --text-main: #2c2a35;
+    --text-sub: #666275;
+    --border-soft: #e6d7e8;
+    --shadow-card: 0 8px 24px rgba(84, 68, 108, 0.08);
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+    background-color: var(--bg-main);
+    color: var(--text-main);
+    line-height: 1.75;
+  }
+
+  .app-container {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 18px 16px 56px;
+  }
+
+  header.top-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: 16px;
+    padding: 12px 16px;
+    box-shadow: var(--shadow-card);
+    margin-bottom: 18px;
+  }
+
+  .brand-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--accent-warm-dark);
+    margin: 0;
+  }
+
+  .brand-sub {
+    font-size: 0.8rem;
+    color: var(--text-sub);
+    margin: 2px 0 0;
+  }
+
+  .top-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  button {
+    font-family: inherit;
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+    border-radius: 10px;
+    border: 1px solid var(--border-soft);
+    background: var(--bg-card);
+    color: var(--text-main);
+    padding: 8px 14px;
+    transition: transform 0.08s ease, background-color 0.15s ease, border-color 0.15s ease;
+  }
+
+  button:hover {
+    background: var(--bg-soft);
+    border-color: var(--accent-warm);
+  }
+
+  button:active {
+    transform: scale(0.98);
+  }
+
+  button.btn-primary {
+    background: var(--accent-warm);
+    border-color: var(--accent-warm);
+    color: #ffffff;
+  }
+
+  button.btn-primary:hover {
+    background: var(--accent-warm-dark);
+    border-color: var(--accent-warm-dark);
+  }
+
+  button.btn-secondary {
+    background: var(--bg-soft);
+    border-color: var(--border-soft);
+    color: var(--text-main);
+  }
+
+  button.btn-danger-soft {
+    background: var(--accent-rose-soft);
+    border-color: #f3c2c8;
+    color: var(--accent-rose);
+  }
+
+  button.btn-review-active {
+    background: var(--accent-rose-soft);
+    border-color: var(--accent-rose);
+    color: var(--accent-rose);
+  }
+
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: 18px;
+    padding: 20px;
+    box-shadow: var(--shadow-card);
+    margin-bottom: 18px;
+  }
+
+  .card h2 {
+    margin: 0 0 12px;
+    font-size: 1.08rem;
+    color: var(--accent-warm-dark);
+    border-bottom: 2px solid var(--bg-soft);
+    padding-bottom: 6px;
+  }
+
+  .nucchan-box {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    background: var(--bg-soft);
+    border: 1px solid var(--border-soft);
+    border-radius: 16px;
+    padding: 14px 16px;
+    margin-bottom: 18px;
+  }
+
+  .nucchan-avatar {
+    flex: 0 0 58px;
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    background: #f59e42;
+    border: 2px solid #c96a1c;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.65rem;
+    user-select: none;
+  }
+
+  .nucchan-speech-name {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--accent-warm-dark);
+    margin-bottom: 2px;
+  }
+
+  .nucchan-speech-text {
+    font-size: 0.95rem;
+    margin: 0;
+  }
+
+  .option-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 10px 0 16px;
+  }
+
+  .radio-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--bg-main);
+    border: 1px solid var(--border-soft);
+    border-radius: 999px;
+    padding: 7px 14px;
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+
+  .radio-pill input {
+    margin: 0;
+  }
+
+  .unit-list {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  @media (min-width: 600px) {
+    .unit-list {
       grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-top: 14px;
     }
-    .choice-btn {
-      padding: 16px;
-      border-radius: 12px;
-      border: 2px solid var(--border);
-      background: #fff;
-      font-size: 1.2rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .question-text {
-      font-size: 1.05rem;
-      margin: 10px 0 14px;
-    }
-    .explanation-box {
-      margin-top: 14px;
-      padding: 14px;
-      border-radius: 12px;
-      background: #faf6f4;
-      border: 1px solid var(--border);
-      white-space: pre-line;
-    }
-    .memo-area {
-      width: 100%;
-      min-height: 90px;
-      margin-top: 8px;
-      padding: 10px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      white-space: pre-line;
-    }
-    .badge {
-      display: inline-block;
-      padding: 2px 10px;
-      border-radius: 999px;
-      font-size: 0.82rem;
-      background: var(--accent-soft);
-      color: var(--accent);
-      font-weight: 700;
-      margin-right: 6px;
-    }
-    .btn-row {
-      display: flex;
-      gap: 10px;
-      margin-top: 12px;
-      flex-wrap: wrap;
-    }
-    .sec-btn {
-      padding: 10px 14px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: #fff;
-      cursor: pointer;
-    }
-    .hidden { display: none; }
-  </style>
+  }
+
+  .unit-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 12px;
+    background: var(--bg-main);
+    border: 1px solid var(--border-soft);
+    border-radius: 12px;
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+
+  .unit-item label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    flex: 1;
+  }
+
+  .unit-count {
+    font-size: 0.8rem;
+    color: var(--text-sub);
+    white-space: nowrap;
+  }
+
+  .start-area {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--border-soft);
+  }
+
+  .pool-summary {
+    font-weight: 700;
+    color: var(--accent-warm-dark);
+  }
+
+  .quiz-meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.85rem;
+    color: var(--text-sub);
+    margin-bottom: 10px;
+  }
+
+  .quiz-meta-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .badge {
+    display: inline-block;
+    background: var(--bg-soft);
+    color: var(--accent-warm-dark);
+    border: 1px solid var(--border-soft);
+    border-radius: 8px;
+    padding: 2px 9px;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  .question-text {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin: 12px 0 18px;
+    white-space: pre-wrap;
+  }
+
+  .choice-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .choice-btn {
+    padding: 14px 12px;
+    font-size: 1.05rem;
+    font-weight: 700;
+    border-radius: 14px;
+  }
+
+  #btnTrue {
+    background: #fff0f5;
+    border-color: #f2b6c9;
+    color: #b84369;
+  }
+
+  #btnTrue:hover {
+    background: #ffe3ed;
+    border-color: #e57a9c;
+  }
+
+  #btnTrue.selected {
+    outline: 3px solid #e57a9c;
+    background: #ffd6e5;
+  }
+
+  #btnFalse {
+    background: #eef7fd;
+    border-color: #b5d8f2;
+    color: #2c6d91;
+  }
+
+  #btnFalse:hover {
+    background: #e1f1fb;
+    border-color: #5ea3cc;
+  }
+
+  #btnFalse.selected {
+    outline: 3px solid #3b82a6;
+    background: #d2ebfa;
+  }
+
+  .explanation-box {
+    background: var(--bg-main);
+    border: 1px solid var(--border-soft);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-top: 14px;
+    display: none;
+  }
+
+  .explanation-box.show {
+    display: block;
+  }
+
+  .verdict-banner {
+    font-weight: 700;
+    font-size: 1rem;
+    margin-bottom: 8px;
+  }
+
+  .verdict-ok {
+    color: var(--accent-mint);
+  }
+
+  .verdict-ng {
+    color: var(--accent-rose);
+  }
+
+  .cite-line {
+    font-size: 0.88rem;
+    color: var(--text-sub);
+    margin: 8px 0;
+  }
+
+  .memo-area {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--border-soft);
+  }
+
+  .memo-area label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text-sub);
+    margin-bottom: 6px;
+  }
+
+  textarea.memo-input {
+    width: 100%;
+    min-height: 76px;
+    border: 1px solid var(--border-soft);
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-family: inherit;
+    font-size: 0.92rem;
+    background: #ffffff;
+    color: var(--text-main);
+    resize: vertical;
+  }
+
+  .nav-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 18px;
+  }
+
+  .status-note {
+    font-size: 0.82rem;
+    color: var(--text-sub);
+    margin-top: 8px;
+  }
+
+  .backup-io {
+    width: 100%;
+    min-height: 110px;
+    font-family: monospace;
+    font-size: 0.8rem;
+    border: 1px solid var(--border-soft);
+    border-radius: 12px;
+    padding: 10px;
+    margin-top: 8px;
+    background: var(--bg-main);
+  }
+
+  .hidden {
+    display: none !important;
+  }</style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="header-card">
-      <div class="nav-row">
-        <div class="avatar">🐱</div>
-        <div>
-          <h1>ぬっちゃんの社労士一問一答ナビ</h1>
-          <p class="sub" id="navigatorMessage">こんにちは！今日も一緒に一歩ずつ進めていきましょうね。範囲を選んでスタートしてください。</p>
-        </div>
-      </div>
+<div class="app-container">
+  <header class="top-bar">
+    <div>
+      <h1 class="brand-title">ぬっちゃんクイズ（令和9年度 社労士試験・労基法）</h1>
+      <p class="brand-sub" id="dataStatusText">問題データを読み込み中...</p>
     </div>
-
-    <div id="setupScreen" class="card">
-      <label for="subjectSelect">1. 科目を選ぶ</label>
-      <select id="subjectSelect"></select>
-
-      <label for="chapterSelect">2. 章・単元を選ぶ</label>
-      <select id="chapterSelect"></select>
-
-      <label>3. 出題モードを選ぶ</label>
-      <div class="mode-grid">
-        <button type="button" class="mode-btn active" data-mode="all" onclick="selectMode('all')">
-          <div>全問出題</div>
-          <div id="countAll">0問</div>
-        </button>
-        <button type="button" class="mode-btn" data-mode="wrong" onclick="selectMode('wrong')">
-          <div>不正解のみ</div>
-          <div id="countWrong">0問</div>
-        </button>
-        <button type="button" class="mode-btn" data-mode="review" onclick="selectMode('review')">
-          <div>★要確認のみ</div>
-          <div id="countReview">0問</div>
-        </button>
-      </div>
-
-      <label style="margin-top:14px; font-weight:400;">
-        <input type="checkbox" id="shuffleCheck" /> 出題順をランダム（シャッフル）にする
-      </label>
-
-      <button type="button" class="primary-btn" onclick="startQuiz()">この条件でクイズを始める</button>
+    <div class="top-actions">
+      <button type="button" id="toggleBackupBtn" onclick="toggleBackupPanel()">進捗の保存・復元</button>
     </div>
+  </header>
 
-    <div id="quizScreen" class="card hidden">
-      <div id="metaBadges"></div>
-      <div class="question-text" id="questionText"></div>
+  <section id="backupPanel" class="card hidden">
+    <h2>進捗データのバックアップ・復元</h2>
+    <p style="font-size:0.88rem; margin:0 0 10px;">
+      ブラウザ（localStorage）に保存された解答履歴・苦手記録・メモをJSON形式で書き出したり復元したりできます。
+    </p>
+    <div style="display:flex; flex-wrap:wrap; gap:8px;">
+      <button type="button" class="btn-secondary" onclick="exportProgressJson()">進捗JSONを書き出し</button>
+      <button type="button" class="btn-secondary" onclick="importProgressJson()">テキストから復元</button>
+      <button type="button" class="btn-danger-soft" onclick="resetAllProgress()">全履歴をリセット</button>
+    </div>
+    <textarea id="backupJsonArea" class="backup-io" placeholder="ここに進捗JSONが表示されます。復元時はJSONを貼り付けて「テキストから復元」を押してください。"></textarea>
+    <div id="backupMsg" class="status-note"></div>
+  </section>
 
-      <div class="choice-row">
-        <button type="button" class="choice-btn" onclick="answerQuiz('○')">○（正しい）</button>
-        <button type="button" class="choice-btn" onclick="answerQuiz('×')">×（誤り）</button>
-      </div>
-
-      <div id="resultArea" class="hidden">
-        <div id="judgmentText" style="font-weight:700; margin-top:14px;"></div>
-        <div class="explanation-box" id="explanationText"></div>
-
-        <label for="memoInput">自分のメモ</label>
-        <textarea id="memoInput" class="memo-area" placeholder="気づいたポイントや条文メモを残せます"></textarea>
-
-        <div class="btn-row">
-          <button type="button" class="sec-btn" id="reviewBtn" onclick="toggleReview()">★ 要確認にする</button>
-          <button type="button" class="sec-btn" onclick="saveCurrentMemo()">メモ保存</button>
-          <button type="button" class="primary-btn" style="width:auto; margin-top:0;" onclick="nextQuestion()">次の問題へ</button>
-        </div>
-      </div>
-
-      <div class="btn-row" style="margin-top:18px;">
-        <button type="button" class="sec-btn" onclick="backToSetup()">条件選択に戻る</button>
-      </div>
+  <div class="nucchan-box">
+    <div class="nucchan-avatar" aria-hidden="true">🐱</div>
+    <div>
+      <div class="nucchan-speech-name">ぬっちゃん</div>
+      <p id="nucchanMessage" class="nucchan-speech-text">
+        やあ、今日も労基法いっしょにがんばろうにゃ！出題条件を選んでスタートしてね。
+      </p>
     </div>
   </div>
 
-  <script src="data_rouki_output.js"></script>
-  <script>
-    const STORAGE_KEY = "nucchan_quiz_progress_v1";
-    let allQuestions = [];
-    let filteredPool = [];
-    let currentIndex = 0;
-    let selectedMode = "all";
-    let progressMap = loadProgress();
+  <!-- 条件選択画面 -->
+  <section id="setupScreen" class="card">
+    <h2>1. 出題モードを選ぶ</h2>
+    <div class="option-group" id="modeGroup">
+      <label class="radio-pill"><input type="radio" name="quizMode" value="all" checked> 全問出題</label>
+      <label class="radio-pill"><input type="radio" name="quizMode" value="review"> 要確認のみ</label>
+      <label class="radio-pill"><input type="radio" name="quizMode" value="wrong"> 間違えた問題のみ</label>
+      <label class="radio-pill"><input type="radio" name="quizMode" value="unanswered"> 未回答のみ</label>
+      <label class="radio-pill"><input type="radio" name="quizMode" value="memo"> メモありのみ</label>
+    </div>
 
-    function loadProgress() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        return raw ? JSON.parse(raw) : {};
-      } catch (e) {
-        return {};
+    <h2>2. 並び順を選ぶ</h2>
+    <div class="option-group" id="orderGroup">
+      <label class="radio-pill"><input type="radio" name="orderMode" value="sequential" checked> 番号順</label>
+      <label class="radio-pill"><input type="radio" name="orderMode" value="shuffle"> ランダム</label>
+    </div>
+
+    <h2>3. 単元（節）を選ぶ</h2>
+    <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+      <button type="button" class="btn-secondary" onclick="setAllUnits(true)">すべて選択</button>
+      <button type="button" class="btn-secondary" onclick="setAllUnits(false)">すべて解除</button>
+    </div>
+    <div id="unitList" class="unit-list"></div>
+
+    <div class="start-area">
+      <div class="pool-summary" id="poolCountText">対象：0問</div>
+      <button type="button" class="btn-primary" onclick="startQuiz()">クイズを始める</button>
+    </div>
+  </section>
+
+  <!-- クイズ画面 -->
+  <section id="quizScreen" class="card hidden">
+    <div class="quiz-meta-row">
+      <div>
+        <span class="badge" id="qNumberBadge">No.001</span>
+        <span class="badge" id="qUnitBadge">単元</span>
+        <span id="qPastBadge" style="margin-left:4px;"></span>
+      </div>
+      <div class="quiz-meta-right">
+        <button type="button" id="btnReviewToggle" onclick="toggleReview()">☆ 要確認</button>
+        <div id="qProgressText">1 / 1</div>
+      </div>
+    </div>
+
+    <div id="questionText" class="question-text"></div>
+
+    <div class="choice-row">
+      <button type="button" id="btnTrue" class="choice-btn" onclick="submitAnswer(true)">○（正しい）</button>
+      <button type="button" id="btnFalse" class="choice-btn" onclick="submitAnswer(false)">×（誤り）</button>
+    </div>
+
+    <div id="explanationBox" class="explanation-box">
+      <div id="verdictBanner" class="verdict-banner"></div>
+      <div id="explanationText" style="white-space:pre-wrap;"></div>
+      <div id="citeText" class="cite-line"></div>
+    </div>
+
+    <div class="memo-area">
+      <label for="qMemoInput">この問題のメモ（自動保存）</label>
+      <textarea id="qMemoInput" class="memo-input" placeholder="ひっかけポイントや条文の気づきなどをメモできます..." oninput="saveCurrentMemo()"></textarea>
+      <div id="memoSavedHint" class="status-note"></div>
+    </div>
+
+    <div class="nav-footer">
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn-secondary" onclick="prevQuestion()">前の問題</button>
+        <button type="button" id="btnNextQuestion" class="btn-primary" onclick="nextQuestion()">次の問題</button>
+      </div>
+      <button type="button" id="btnBackHome" class="btn-secondary" onclick="backToSetup()">HOMEに戻る</button>
+    </div>
+  </section>
+</div>
+
+<script src="data_rouki_output.js"></script>
+<script>
+(function() {
+  const STORAGE_KEY = "nucchan_quiz_progress_v1";
+
+  let allQuestions = [];
+  let filteredQuestions = [];
+  let currentIndex = 0;
+
+  let progressData = {
+    answers: {},
+    memos: {},
+    reviews: {}
+  };
+
+  function escapeHtml(str) {
+    return String(str || "")
+  }
+
+  function loadProgress() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        progressData = {
+          answers: parsed.answers && typeof parsed.answers === "object" ? parsed.answers : {},
+          memos: parsed.memos && typeof parsed.memos === "object" ? parsed.memos : {},
+          reviews: parsed.reviews && typeof parsed.reviews === "object" ? parsed.reviews : {}
+        };
       }
+    } catch (e) {
+      console.warn("進捗データの読み込みに失敗しました:", e);
     }
+  }
 
-    function saveProgress() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(progressMap));
-      } catch (e) {
-        console.error(e);
-      }
+  function saveProgress() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(progressData));
+    } catch (e) {
+      console.warn("進捗データの保存に失敗しました:", e);
     }
+  }
 
-    function initApp() {
-      const rawList = Array.isArray(window.QUIZ_DATA_LIST) ? window.QUIZ_DATA_LIST : [];
-      allQuestions = rawList.filter(q => q && q.question);
-      populateSubjects();
-      populateChapters();
-      updateModeCounts();
-    }
+  function normalizeQuestions() {
+  const source = Array.isArray(window.QUIZ_DATA_LIST)
+      ? window.QUIZ_DATA_LIST
+      : (Array.isArray(window.QUIZ_DATA)
+        ? window.QUIZ_DATA
+        : (Array.isArray(window.questions) ? window.questions : []));
 
-    function populateSubjects() {
-      const sel = document.getElementById("subjectSelect");
-      const subjects = [...new Set(allQuestions.map(q => q.subject).filter(Boolean))];
-      sel.innerHTML = '<option value="__ALL__">すべての科目</option>';
-      subjects.forEach(sub => {
-        const opt = document.createElement("option");
-        opt.value = sub;
-        opt.textContent = sub;
-        sel.appendChild(opt);
-      });
-      sel.onchange = () => {
-        populateChapters();
-        updateModeCounts();
-      };
-    }
-
-    function populateChapters() {
-      const subVal = document.getElementById("subjectSelect").value;
-      const chapSel = document.getElementById("chapterSelect");
-      const targetQuestions = subVal === "__ALL__"
-        ? allQuestions
-        : allQuestions.filter(q => q.subject === subVal);
-      const chapters = [...new Set(targetQuestions.map(q => q.chapter).filter(Boolean))];
-      chapSel.innerHTML = '<option value="__ALL__">すべての章・単元</option>';
-      chapters.forEach(ch => {
-        const opt = document.createElement("option");
-        opt.value = ch;
-        opt.textContent = ch;
-        chapSel.appendChild(opt);
-      });
-      chapSel.onchange = updateModeCounts;
-    }
-
-    function getScopedQuestions() {
-      const subVal = document.getElementById("subjectSelect").value;
-      const chapVal = document.getElementById("chapterSelect").value;
-      return allQuestions.filter(q => {
-        const okSub = subVal === "__ALL__" || q.subject === subVal;
-        const okChap = chapVal === "__ALL__" || q.chapter === chapVal;
-        return okSub && okChap;
-      });
-    }
-
-    function updateModeCounts() {
-      const scoped = getScopedQuestions();
-      const wrongCount = scoped.filter(q => progressMap[q.id]?.lastResult === "wrong").length;
-      const reviewCount = scoped.filter(q => Boolean(progressMap[q.id]?.review)).length;
-      document.getElementById("countAll").textContent = scoped.length + "問";
-      document.getElementById("countWrong").textContent = wrongCount + "問";
-      document.getElementById("countReview").textContent = reviewCount + "問";
-    }
-
-    function selectMode(mode) {
-      selectedMode = mode;
-      document.querySelectorAll(".mode-btn").forEach(btn => {
-        btn.classList.toggle("active", btn.dataset.mode === mode);
-      });
-    }
-
-    function startQuiz() {
-      const scoped = getScopedQuestions();
-      let list = scoped.slice();
-      if (selectedMode === "wrong") {
-        list = list.filter(q => progressMap[q.id]?.lastResult === "wrong");
-      } else if (selectedMode === "review") {
-        list = list.filter(q => Boolean(progressMap[q.id]?.review));
-      }
-      if (document.getElementById("shuffleCheck").checked) {
-        for (let i = list.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [list[i], list[j]] = [list[j], list[i]];
-        }
-      }
-      if (list.length === 0) {
-        alert("該当する問題がありません。条件を変えてみてください。");
-        return;
-      }
-      filteredPool = list;
-      currentIndex = 0;
-      document.getElementById("setupScreen").classList.add("hidden");
-      document.getElementById("quizScreen").classList.remove("hidden");
-      renderQuestion();
-    }
-
-    function renderQuestion() {
-      const q = filteredPool[currentIndex];
-      const rec = progressMap[q.id] || {};
-      document.getElementById("metaBadges").innerHTML =
-        '<span class="badge">' + escapeHtml(q.subject || "科目未設定") + '</span>' +
-        '<span class="badge">' + escapeHtml(q.chapter || "単元未設定") + '</span>' +
-        '<span class="badge">' + (currentIndex + 1) + ' / ' + filteredPool.length + '</span>';
-      document.getElementById("questionText").textContent = q.question || "";
-      document.getElementById("resultArea").classList.add("hidden");
-      document.getElementById("memoInput").value = rec.memo ?? q.initialMemo ?? "";
-      updateReviewBtn(Boolean(rec.review));
-      document.getElementById("navigatorMessage").textContent =
-        "第" + (currentIndex + 1) + "問です。落ち着いて根拠を思い浮かべてみましょう！";
-    }
-
-    function answerQuiz(userChoice) {
-      const q = filteredPool[currentIndex];
-      const isCorrect = userChoice === q.answer;
-      if (!progressMap[q.id]) progressMap[q.id] = {};
-      progressMap[q.id].lastResult = isCorrect ? "correct" : "wrong";
-      saveProgress();
-      updateModeCounts();
-
-      const jud = document.getElementById("judgmentText");
-      jud.textContent = isCorrect
-        ? "◎ 正解です！（正解：" + q.answer + "）"
-        : "× 惜しい！（正解：" + q.answer + "）";
-      jud.style.color = isCorrect ? "var(--ok)" : "var(--ng)";
-      document.getElementById("explanationText").textContent = q.explanation || "解説はありません。";
-      document.getElementById("resultArea").classList.remove("hidden");
-    }
-
-    function toggleReview() {
-      const q = filteredPool[currentIndex];
-      if (!progressMap[q.id]) progressMap[q.id] = {};
-      progressMap[q.id].review = !progressMap[q.id].review;
-      saveProgress();
-      updateReviewBtn(progressMap[q.id].review);
-      updateModeCounts();
-    }
-
-    function updateReviewBtn(isRev) {
-      document.getElementById("reviewBtn").textContent = isRev ? "★ 要確認を解除" : "★ 要確認にする";
-    }
-
-    function saveCurrentMemo() {
-      const q = filteredPool[currentIndex];
-      if (!progressMap[q.id]) progressMap[q.id] = {};
-      progressMap[q.id].memo = document.getElementById("memoInput").value;
-      saveProgress();
-      alert("メモを保存しました！");
-    }
-
-    function nextQuestion() {
-      if (currentIndex + 1 < filteredPool.length) {
-        currentIndex++;
-        renderQuestion();
+    allQuestions = source.map((item, idx) => {
+      const id = String(item.id || item.no || String(idx + 1).padStart(3, "0"));
+      const unit = String(item.unit || item.section || item.chapter || "未分類");
+      const question = String(item.question || item.q || item.text || "");
+      let answer = item.answer;
+      if (typeof answer === "string") {
+        answer = (answer === "true" || answer === "○" || answer === "正" || answer === "1");
       } else {
-        alert("おつかれさまでした！選択した範囲をすべて解き終えました。");
-        backToSetup();
+        answer = Boolean(answer);
+      }
+      const explanation = String(item.explanation || item.exp || item.commentary || "");
+      const citation = String(item.citation || item.cite || item.source || "");
+      const pastInfo = String(item.pastInfo || item.past || "");
+      return {
+        id,
+        unit,
+        question,
+        answer,
+        explanation,
+        citation,
+        pastInfo,
+        _index: idx
+      };
+    });
+  }
+
+  function getUniqueUnits() {
+    const map = new Map();
+    for (const q of allQuestions) {
+      map.set(q.unit, (map.get(q.unit) || 0) + 1);
+    }
+    return Array.from(map.entries()).map(([unit, count]) => ({ unit, count }));
+  }
+
+  function renderUnitList() {
+    const container = document.getElementById("unitList");
+    const units = getUniqueUnits();
+    if (units.length === 0) {
+      container.innerHTML = "<div class='status-note'>単元データがありません。</div>";
+      return;
+    }
+    container.innerHTML = units.map((u, i) => {
+      const inputId = "unit_cb_" + i;
+      return `
+        <div class="unit-item">
+          <label for="${inputId}">
+            <input type="checkbox" id="${inputId}" class="unit-checkbox" value="${escapeHtml(u.unit)}" checked onchange="updatePoolCount()">
+            <span>${escapeHtml(u.unit)}</span>
+          </label>
+          <span class="unit-count">${u.count}問</span>
+        </div>
+      `;
+    }).join("");
+  }
+
+  window.setAllUnits = function(checked) {
+    document.querySelectorAll(".unit-checkbox").forEach(cb => {
+      cb.checked = checked;
+    });
+    updatePoolCount();
+  };
+
+  function getSelectedUnits() {
+    const selected = new Set();
+    document.querySelectorAll(".unit-checkbox:checked").forEach(cb => {
+      selected.add(cb.value);
+    });
+    return selected;
+  }
+
+  function getSelectedMode() {
+    const checked = document.querySelector('input[name="quizMode"]:checked');
+    return checked ? checked.value : "all";
+  }
+
+  function getSelectedOrder() {
+    const checked = document.querySelector('input[name="orderMode"]:checked');
+    return checked ? checked.value : "sequential";
+  }
+
+  function buildFilteredQuestions() {
+    const selectedUnits = getSelectedUnits();
+    const mode = getSelectedMode();
+
+    let list = allQuestions.filter(q => selectedUnits.has(q.unit));
+
+    if (mode === "review") {
+      list = list.filter(q => Boolean(progressData.reviews[q.id]));
+    } else if (mode === "wrong") {
+      list = list.filter(q => {
+        const rec = progressData.answers[q.id];
+        return rec && rec.isCorrect === false;
+      });
+    } else if (mode === "unanswered") {
+      list = list.filter(q => !progressData.answers[q.id]);
+    } else if (mode === "memo") {
+      list = list.filter(q => {
+        const m = progressData.memos[q.id];
+        return typeof m === "string" && m.trim().length > 0;
+      });
+    }
+
+    if (getSelectedOrder() === "shuffle") {
+      list = list.slice();
+      for (let i = list.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = list[i];
+        list[i] = list[j];
+        list[j] = tmp;
       }
     }
 
-    function backToSetup() {
-      document.getElementById("quizScreen").classList.add("hidden");
-      document.getElementById("setupScreen").classList.remove("hidden");
-      updateModeCounts();
-    }
+    return list;
+  }
 
-    function escapeHtml(str) {
-      const dq = String.fromCharCode(34);
-      const sq = String.fromCharCode(39);
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(new RegExp(sq, "g"), "&#39;")
-        .replace(new RegExp(dq, "g"), "&quot;");
-    }
+  window.updatePoolCount = function() {
+    const list = buildFilteredQuestions();
+    const countEl = document.getElementById("poolCountText");
+    countEl.textContent = `対象：${list.length}問`;
+  };
 
-    initApp();
-  </script>
+  window.startQuiz = function() {
+    filteredQuestions = buildFilteredQuestions();
+    if (filteredQuestions.length === 0) {
+      setNucchan("条件に合う問題が0問だったにゃ。モードや単元を見直してみてね！");
+      updatePoolCount();
+      return;
+    }
+    currentIndex = 0;
+    document.getElementById("setupScreen").classList.add("hidden");
+    document.getElementById("quizScreen").classList.remove("hidden");
+    setNucchan("さあスタートにゃ！問題文の「ただし」「〜ない」にも注意して読んでね。");
+    renderCurrentQuestion();
+  };
+
+  window.backToSetup = function() {
+    saveCurrentMemo();
+    document.getElementById("quizScreen").classList.add("hidden");
+    document.getElementById("setupScreen").classList.remove("hidden");
+    updatePoolCount();
+    setNucchan("条件選択画面に戻ったにゃ。次のセットもいっしょに解こうね！");
+  };
+
+  function updateReviewButtonState(questionId) {
+    const btn = document.getElementById("btnReviewToggle");
+    const isReview = Boolean(progressData.reviews[questionId]);
+    btn.classList.toggle("btn-review-active", isReview);
+    btn.textContent = isReview ? "★ 要確認中" : "☆ 要確認";
+  }
+
+  window.toggleReview = function() {
+    const q = filteredQuestions[currentIndex];
+    if (!q) return;
+    if (progressData.reviews[q.id]) {
+      delete progressData.reviews[q.id];
+      setNucchan("要確認をはずしたにゃ。スッキリしたね！");
+    } else {
+      progressData.reviews[q.id] = true;
+      setNucchan("要確認にチェックしたにゃ！あとで見返そうね。");
+    }
+    saveProgress();
+    updateReviewButtonState(q.id);
+  };
+
+  function renderCurrentQuestion() {
+    const q = filteredQuestions[currentIndex];
+    if (!q) return;
+
+    document.getElementById("qNumberBadge").textContent = `No.${q.id}`;
+    document.getElementById("qUnitBadge").textContent = q.unit;
+    document.getElementById("qPastBadge").textContent = q.pastInfo ? `［${q.pastInfo}］` : "";
+    document.getElementById("qProgressText").textContent = `${currentIndex + 1} / ${filteredQuestions.length}`;
+    document.getElementById("questionText").textContent = q.question;
+
+    updateReviewButtonState(q.id);
+
+    const btnTrue = document.getElementById("btnTrue");
+    const btnFalse = document.getElementById("btnFalse");
+    btnTrue.classList.remove("selected");
+    btnFalse.classList.remove("selected");
+
+    const expBox = document.getElementById("explanationBox");
+    expBox.classList.remove("show");
+
+    const memoInput = document.getElementById("qMemoInput");
+    memoInput.value = progressData.memos[q.id] || "";
+    document.getElementById("memoSavedHint").textContent = "";
+
+    const btnNext = document.getElementById("btnNextQuestion");
+    const btnHome = document.getElementById("btnBackHome");
+    const isLast = currentIndex === filteredQuestions.length - 1;
+
+    if (isLast) {
+      btnNext.classList.add("hidden");
+      btnHome.classList.remove("btn-secondary");
+      btnHome.classList.add("btn-primary");
+    } else {
+      btnNext.classList.remove("hidden");
+      btnHome.classList.remove("btn-primary");
+      btnHome.classList.add("btn-secondary");
+    }
+  }
+  function showExplanation(q, userAnswer, isCorrect) {
+    const verdictEl = document.getElementById("verdictBanner");
+    const correctLabel = q.answer ? "○（正しい）" : "×（誤り）";
+    if (isCorrect) {
+      verdictEl.className = "verdict-banner verdict-ok";
+      verdictEl.textContent = `正解にゃ！［解答：${correctLabel}］`;
+    } else {
+      verdictEl.className = "verdict-banner verdict-ng";
+      verdictEl.textContent = `残念、不正解にゃ…［解答：${correctLabel}］`;
+    }
+    document.getElementById("explanationText").textContent = q.explanation || "解説データはありません。";
+    document.getElementById("citeText").textContent = q.citation ? `根拠：${q.citation}` : "";
+  }
+
+  window.submitAnswer = function(userChoice) {
+    const q = filteredQuestions[currentIndex];
+    if (!q) return;
+
+    const isCorrect = (userChoice === q.answer);
+    progressData.answers[q.id] = {
+      userAnswer: userChoice,
+      isCorrect: isCorrect,
+      updatedAt: new Date().toISOString()
+    };
+    saveProgress();
+
+    document.getElementById("btnTrue").classList.toggle("selected", userChoice === true);
+    document.getElementById("btnFalse").classList.toggle("selected", userChoice === false);
+
+    showExplanation(q, userChoice, isCorrect);
+    document.getElementById("explanationBox").classList.add("show");
+
+    if (isCorrect) {
+      setNucchan("ナイス正解にゃ！その調子で根拠条文も押さえていこう。");
+    } else {
+      setNucchan("惜しいにゃ！解説と根拠条文を確認して、どこがひっかけか整理しよう。");
+    }
+  };
+
+  window.prevQuestion = function() {
+    saveCurrentMemo();
+    if (currentIndex > 0) {
+      currentIndex--;
+      renderCurrentQuestion();
+    } else {
+      setNucchan("ここが今回のセットの1問目だにゃ！");
+    }
+  };
+
+  window.nextQuestion = function() {
+    saveCurrentMemo();
+    if (currentIndex < filteredQuestions.length - 1) {
+      currentIndex++;
+      renderCurrentQuestion();
+    } else {
+      setNucchan("今回のセットは最後まで到達したにゃ！おつかれさま〜。");
+    }
+  };
+
+  window.saveCurrentMemo = function() {
+    const q = filteredQuestions[currentIndex];
+    if (!q) return;
+    const val = document.getElementById("qMemoInput").value;
+    if (val && val.trim().length > 0) {
+      progressData.memos[q.id] = val;
+    } else {
+      delete progressData.memos[q.id];
+    }
+    saveProgress();
+    document.getElementById("memoSavedHint").textContent = "メモを保存しました";
+  };
+
+  function setNucchan(msg) {
+    document.getElementById("nucchanMessage").textContent = msg;
+  }
+
+  window.toggleBackupPanel = function() {
+    document.getElementById("backupPanel").classList.toggle("hidden");
+  };
+
+  window.exportProgressJson = function() {
+    const area = document.getElementById("backupJsonArea");
+    area.value = JSON.stringify(progressData, null, 2);
+    document.getElementById("backupMsg").textContent = "進捗JSONを出力しました。コピーして保存してください。";
+  };
+
+  window.importProgressJson = function() {
+    const area = document.getElementById("backupJsonArea");
+    const msg = document.getElementById("backupMsg");
+    try {
+      const parsed = JSON.parse(area.value);
+      progressData = {
+        answers: parsed.answers && typeof parsed.answers === "object" ? parsed.answers : {},
+        memos: parsed.memos && typeof parsed.memos === "object" ? parsed.memos : {},
+        reviews: parsed.reviews && typeof parsed.reviews === "object" ? parsed.reviews : {}
+      };
+      saveProgress();
+      updatePoolCount();
+      if (!document.getElementById("quizScreen").classList.contains("hidden")) {
+        renderCurrentQuestion();
+      }
+      msg.textContent = "進捗JSONを復元しました。";
+    } catch (e) {
+      msg.textContent = "JSONの形式が正しくありません。貼り付け内容を確認してください。";
+    }
+  };
+
+  window.resetAllProgress = function() {
+    if (!confirm("解答履歴・要確認・メモをすべて削除しますか？")) return;
+    progressData = { answers: {}, memos: {}, reviews: {} };
+    saveProgress();
+    updatePoolCount();
+    if (!document.getElementById("quizScreen").classList.contains("hidden")) {
+      renderCurrentQuestion();
+    }
+    document.getElementById("backupMsg").textContent = "全履歴をリセットしました。";
+  };
+
+  function init() {
+    loadProgress();
+    normalizeQuestions();
+    renderUnitList();
+    updatePoolCount();
+
+    document.querySelectorAll('input[name="quizMode"], input[name="orderMode"]').forEach(el => {
+      el.addEventListener("change", updatePoolCount);
+    });
+
+    const statusEl = document.getElementById("dataStatusText");
+    if (allQuestions.length > 0) {
+      statusEl.textContent = `労働基準法：全${allQuestions.length}問 読み込み済み`;
+    } else {
+      statusEl.textContent = "問題データが読み込めませんでした（data_rouki_output.js を確認してください）";
+      setNucchan("data_rouki_output.js が見つからないか中身が空みたいにゃ…配置を確認してね。");
+    }
+  }
+
+  init();
+})();
+</script>
 </body>
 </html>
