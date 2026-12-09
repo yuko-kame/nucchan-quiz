@@ -498,7 +498,7 @@ window.QUIZ_DATA_ANEI = [
     "answer": "×",
     "explanation": "法42条1項\n特定機械等以外の機械等に係る譲渡等は、「厚生労働大臣」が定める規格又は安全装置を具備しなければならない。",
     "initialMemo": ""
-  }
+  },
 {
     "id": 51,
     "subject": "労働安全衛生法",
