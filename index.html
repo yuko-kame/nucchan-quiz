@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ぬっちゃんクイズ｜令和9年度 社労士試験 労基法</title>
+<title>ぬっちゃんクイズ｜令和9年度 社労士試験</title>
 <style>
 :root {
     --bg-main: #fdf8fb;
@@ -504,7 +504,7 @@
 <div class="app-container">
   <header class="top-bar">
     <div>
-      <h1 class="brand-title">ぬっちゃんクイズ（令和9年度 社労士試験・労基法）</h1>
+      <h1 class="brand-title" id="mainHeaderTitle">ぬっちゃんクイズ（令和9年度 社労士試験・労働基準法）</h1>
       <p class="brand-sub" id="dataStatusText">問題データを読み込み中...</p>
     </div>
     <div class="top-actions">
@@ -534,13 +534,19 @@
     <div>
       <div class="nucchan-speech-name">ぬっちゃん</div>
       <p id="nucchanMessage" class="nucchan-speech-text">
-        やあ、今日も労基法いっしょにがんばろうにゃ！出題条件を選んでスタートしてね。
+        やあ、今日もいっしょにがんばろうにゃ！科目と出題条件を選んでスタートしてね。
       </p>
     </div>
   </div>
 
   <!-- 条件選択画面 -->
   <section id="setupScreen" class="card">
+    <h2>0. 科目を選ぶ</h2>
+    <div class="option-group" id="subjectGroup">
+      <label class="radio-pill"><input type="radio" name="subjectMode" value="労働基準法" checked> 労働基準法</label>
+      <label class="radio-pill"><input type="radio" name="subjectMode" value="労働安全衛生法"> 労働安全衛生法</label>
+    </div>
+
     <h2>1. 出題モードを選ぶ</h2>
     <div class="option-group" id="modeGroup">
       <label class="radio-pill"><input type="radio" name="quizMode" value="all" checked> 全問出題</label>
@@ -573,6 +579,7 @@
   <section id="quizScreen" class="card hidden">
     <div class="quiz-meta-row">
       <div>
+        <span class="badge" id="qSubjectBadge">科目</span>
         <span class="badge" id="qNumberBadge">No.001</span>
         <span class="badge" id="qUnitBadge">単元</span>
         <span id="qPastBadge" style="margin-left:4px;"></span>
@@ -613,10 +620,15 @@
 </div>
 
 <script src="data_rouki_output.js"></script>
+<script src="data_anei_output.js"></script>
 <script>
 (function() {
   const STORAGE_KEY = "nucchan_quiz_progress_v1";
   const UNIT_KEY_SEP = "::" + ":";
+  const PROGRESS_KEY_SEP = "::";
+
+  const SUBJECT_ROUKI = "労働基準法";
+  const SUBJECT_ANEI = "労働安全衛生法";
 
   // クォーテーション直接記述を避けた安全なHTMLエスケープ表
   const HTML_ESCAPE_MAP = {
@@ -629,7 +641,7 @@
 
   // 他科目・他教材へ拡張しやすい章範囲テーブル
   const CHAPTER_RANGES_BY_SUBJECT = {
-    "労働基準法": [
+    [SUBJECT_ROUKI]: [
       { min: 1, max: 31, label: "第1章 総則" },
       { min: 32, max: 67, label: "第2章 労働契約" },
       { min: 68, max: 80, label: "第3章 賃金" },
@@ -640,6 +652,14 @@
       { min: 194, max: 203, label: "第8章 就業規則" },
       { min: 204, max: 209, label: "第9章 寄宿舎・監督機関" },
       { min: 210, max: 219, label: "第10章 雑則・罰則" }
+    ],
+    [SUBJECT_ANEI]: [
+      { min: 1, max: 12, label: "第1章 総則" },
+      { min: 13, max: 35, label: "第2章 安全衛生管理体制" },
+      { min: 36, max: 52, label: "第3章 労働者の危険又は健康障害を防止するための措置" },
+      { min: 53, max: 68, label: "第4章 機械等並びに有害物に関する規制" },
+      { min: 69, max: 77, label: "第5章 労働者の就業に当たつての措置" },
+      { min: 78, max: 96, label: "第6章 健康の保持増進のための措置・雑則・罰則" }
     ]
   };
 
@@ -679,8 +699,39 @@
     });
   }
 
-  function makeUnitKey(chapter, unit) {
-    return String(chapter) + UNIT_KEY_SEP + String(unit);
+  function makeUnitKey(subject, chapter, unit) {
+    return String(subject) + UNIT_KEY_SEP + String(chapter) + UNIT_KEY_SEP + String(unit);
+  }
+
+  function makeProgressKey(subject, questionId) {
+    return String(subject) + PROGRESS_KEY_SEP + String(questionId);
+  }
+
+  // 従来の科目名なしキー（例："1"）を「労働基準法::1」へ自動引き継ぎ
+  function migrateLegacyProgressMap(mapObj, defaultSubject) {
+    const out = {};
+    if (!mapObj || typeof mapObj !== "object") return out;
+
+    for (const [k, v] of Object.entries(mapObj)) {
+      if (String(k).indexOf(PROGRESS_KEY_SEP) !== -1) {
+        out[k] = v;
+      } else {
+        const migratedKey = makeProgressKey(defaultSubject, k);
+        if (!(migratedKey in out)) {
+          out[migratedKey] = v;
+        }
+      }
+    }
+    return out;
+  }
+
+  function normalizeProgressObject(rawObj) {
+    const parsed = rawObj && typeof rawObj === "object" ? rawObj : {};
+    return {
+      answers: migrateLegacyProgressMap(parsed.answers, SUBJECT_ROUKI),
+      memos: migrateLegacyProgressMap(parsed.memos, SUBJECT_ROUKI),
+      reviews: migrateLegacyProgressMap(parsed.reviews, SUBJECT_ROUKI)
+    };
   }
 
   function loadProgress() {
@@ -688,11 +739,8 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        progressData = {
-          answers: parsed.answers && typeof parsed.answers === "object" ? parsed.answers : {},
-          memos: parsed.memos && typeof parsed.memos === "object" ? parsed.memos : {},
-          reviews: parsed.reviews && typeof parsed.reviews === "object" ? parsed.reviews : {}
-        };
+        progressData = normalizeProgressObject(parsed);
+        saveProgress();
       }
     } catch (e) {
       console.warn("進捗データの読み込みに失敗しました:", e);
@@ -707,7 +755,7 @@
     }
   }
 
-  function resolveChapterName(item, sectionName, numericId) {
+  function resolveChapterName(item, subjectName, sectionName, numericId) {
     if (item.majorChapter && String(item.majorChapter).trim()) {
       return String(item.majorChapter).trim();
     }
@@ -715,8 +763,7 @@
       return String(item.chapterGroup).trim();
     }
 
-    const subj = String(item.subject || "労働基準法").trim();
-    const ranges = CHAPTER_RANGES_BY_SUBJECT[subj];
+    const ranges = CHAPTER_RANGES_BY_SUBJECT[subjectName];
     if (Array.isArray(ranges) && Number.isFinite(numericId)) {
       for (let i = 0; i < ranges.length; i++) {
         const r = ranges[i];
@@ -729,19 +776,16 @@
     return sectionName ? "その他の単元" : "未分類";
   }
 
-  function normalizeQuestions() {
-    const source = Array.isArray(window.QUIZ_DATA_LIST)
-      ? window.QUIZ_DATA_LIST
-      : (Array.isArray(window.QUIZ_DATA)
-        ? window.QUIZ_DATA
-        : (Array.isArray(window.questions) ? window.questions : []));
-
-    allQuestions = source.map((item, idx) => {
+  function normalizeSubjectItems(sourceArray, fallbackSubject) {
+    if (!Array.isArray(sourceArray)) return [];
+    return sourceArray.map((item, idx) => {
+      const subject = String(item.subject || fallbackSubject || SUBJECT_ROUKI).trim() || SUBJECT_ROUKI;
       const id = String(item.id || item.no || String(idx + 1).padStart(3, "0"));
       const numericId = Number(item.id || item.no || (idx + 1));
       const unit = String(item.unit || item.section || item.chapter || "未分類").trim() || "未分類";
-      const chapter = resolveChapterName(item, unit, numericId);
-      const unitKey = makeUnitKey(chapter, unit);
+      const chapter = resolveChapterName(item, subject, unit, numericId);
+      const unitKey = makeUnitKey(subject, chapter, unit);
+      const progressKey = makeProgressKey(subject, id);
       const question = String(item.question || item.q || item.text || "");
       let answer = item.answer;
       if (typeof answer === "string") {
@@ -752,8 +796,11 @@
       const explanation = String(item.explanation || item.exp || item.commentary || "");
       const citation = String(item.citation || item.cite || item.source || "");
       const pastInfo = String(item.pastInfo || item.past || "");
+
       return {
         id,
+        progressKey,
+        subject,
         chapter,
         unit,
         unitKey,
@@ -767,10 +814,37 @@
     });
   }
 
-  function getGroupedUnits() {
-    const chapterMap = new Map();
+  function normalizeQuestions() {
+    const roukiSource = Array.isArray(window.QUIZ_DATA_LIST)
+      ? window.QUIZ_DATA_LIST
+      : (Array.isArray(window.QUIZ_DATA)
+        ? window.QUIZ_DATA
+        : (Array.isArray(window.questions) ? window.questions : []));
 
-    for (const q of allQuestions) {
+    const aneiSource = Array.isArray(window.QUIZ_DATA_ANEI)
+      ? window.QUIZ_DATA_ANEI
+      : [];
+
+    allQuestions = [
+      ...normalizeSubjectItems(roukiSource, SUBJECT_ROUKI),
+      ...normalizeSubjectItems(aneiSource, SUBJECT_ANEI)
+    ];
+  }
+
+  function getSelectedSubject() {
+    const checked = document.querySelector('input[name="subjectMode"]:checked');
+    return checked ? checked.value : SUBJECT_ROUKI;
+  }
+
+  function getSubjectQuestions(subject) {
+    return allQuestions.filter(q => q.subject === subject);
+  }
+
+  function getGroupedUnitsForSubject(subject) {
+    const chapterMap = new Map();
+    const subjectQs = getSubjectQuestions(subject);
+
+    for (const q of subjectQs) {
       if (!chapterMap.has(q.chapter)) {
         chapterMap.set(q.chapter, {
           chapter: q.chapter,
@@ -809,9 +883,11 @@
 
   function renderUnitList() {
     const container = document.getElementById("unitList");
-    const groups = getGroupedUnits();
+    const subject = getSelectedSubject();
+    const groups = getGroupedUnitsForSubject(subject);
+
     if (groups.length === 0) {
-      container.innerHTML = "<div class='status-note'>単元データがありません。</div>";
+      container.innerHTML = `<div class='status-note'>${escapeHtml(subject)}の単元データがありません。</div>`;
       return;
     }
 
@@ -873,23 +949,24 @@
   }
 
   function buildFilteredQuestions() {
+    const subject = getSelectedSubject();
     const selectedUnits = getSelectedUnits();
     const mode = getSelectedMode();
 
-    let list = allQuestions.filter(q => selectedUnits.has(q.unitKey));
+    let list = getSubjectQuestions(subject).filter(q => selectedUnits.has(q.unitKey));
 
     if (mode === "review") {
-      list = list.filter(q => Boolean(progressData.reviews[q.id]));
+      list = list.filter(q => Boolean(progressData.reviews[q.progressKey]));
     } else if (mode === "wrong") {
       list = list.filter(q => {
-        const rec = progressData.answers[q.id];
+        const rec = progressData.answers[q.progressKey];
         return rec && rec.isCorrect === false;
       });
     } else if (mode === "unanswered") {
-      list = list.filter(q => !progressData.answers[q.id]);
+      list = list.filter(q => !progressData.answers[q.progressKey]);
     } else if (mode === "memo") {
       list = list.filter(q => {
-        const m = progressData.memos[q.id];
+        const m = progressData.memos[q.progressKey];
         return typeof m === "string" && m.trim().length > 0;
       });
     }
@@ -907,16 +984,40 @@
     return list;
   }
 
+  function updateHeaderAndStatus() {
+    const subject = getSelectedSubject();
+    const roukiCount = getSubjectQuestions(SUBJECT_ROUKI).length;
+    const aneiCount = getSubjectQuestions(SUBJECT_ANEI).length;
+
+    document.getElementById("mainHeaderTitle").textContent = `ぬっちゃんクイズ（令和9年度 社労士試験・${subject}）`;
+
+    const statusEl = document.getElementById("dataStatusText");
+    if (allQuestions.length > 0) {
+      statusEl.textContent = `労基法：${roukiCount}問 ／ 安衛法：${aneiCount}問 読み込み済み`;
+    } else {
+      statusEl.textContent = "問題データが読み込めませんでした（JSファイルの配置を確認してください）";
+      setNucchan("問題データが見つからないか中身が空みたいにゃ…配置を確認してね。");
+    }
+  }
+
   window.updatePoolCount = function() {
     const list = buildFilteredQuestions();
     const countEl = document.getElementById("poolCountText");
     countEl.textContent = `対象：${list.length}問`;
   };
 
+  function handleSubjectChange() {
+    updateHeaderAndStatus();
+    renderUnitList();
+    updatePoolCount();
+    const subject = getSelectedSubject();
+    setNucchan(`${subject}に切り替えたにゃ！出題条件を選んでスタートしてね。`);
+  }
+
   window.startQuiz = function() {
     filteredQuestions = buildFilteredQuestions();
     if (filteredQuestions.length === 0) {
-      setNucchan("条件に合う問題が0問だったにゃ。モードや単元を見直してみてね！");
+      setNucchan("条件に合う問題が0問だったにゃ。科目・モード・単元を見直してみてね！");
       updatePoolCount();
       return;
     }
@@ -935,9 +1036,9 @@
     setNucchan("条件選択画面に戻ったにゃ。次のセットもいっしょに解こうね！");
   };
 
-  function updateReviewButtonState(questionId) {
+  function updateReviewButtonState(progressKey) {
     const btn = document.getElementById("btnReviewToggle");
-    const isReview = Boolean(progressData.reviews[questionId]);
+    const isReview = Boolean(progressData.reviews[progressKey]);
     btn.classList.toggle("btn-review-active", isReview);
     btn.textContent = isReview ? "★ 要確認中" : "☆ 要確認";
   }
@@ -945,28 +1046,29 @@
   window.toggleReview = function() {
     const q = filteredQuestions[currentIndex];
     if (!q) return;
-    if (progressData.reviews[q.id]) {
-      delete progressData.reviews[q.id];
+    if (progressData.reviews[q.progressKey]) {
+      delete progressData.reviews[q.progressKey];
       setNucchan("要確認をはずしたにゃ。スッキリしたね！");
     } else {
-      progressData.reviews[q.id] = true;
+      progressData.reviews[q.progressKey] = true;
       setNucchan("要確認にチェックしたにゃ！あとで見返そうね。");
     }
     saveProgress();
-    updateReviewButtonState(q.id);
+    updateReviewButtonState(q.progressKey);
   };
 
   function renderCurrentQuestion() {
     const q = filteredQuestions[currentIndex];
     if (!q) return;
 
+    document.getElementById("qSubjectBadge").textContent = q.subject;
     document.getElementById("qNumberBadge").textContent = `No.${q.id}`;
     document.getElementById("qUnitBadge").textContent = q.unit;
     document.getElementById("qPastBadge").textContent = q.pastInfo ? `［${q.pastInfo}］` : "";
     document.getElementById("qProgressText").textContent = `${currentIndex + 1} / ${filteredQuestions.length}`;
     document.getElementById("questionText").textContent = q.question;
 
-    updateReviewButtonState(q.id);
+    updateReviewButtonState(q.progressKey);
 
     const btnTrue = document.getElementById("btnTrue");
     const btnFalse = document.getElementById("btnFalse");
@@ -977,7 +1079,7 @@
     expBox.classList.remove("show");
 
     const memoInput = document.getElementById("qMemoInput");
-    memoInput.value = progressData.memos[q.id] || "";
+    memoInput.value = progressData.memos[q.progressKey] || "";
     document.getElementById("memoSavedHint").textContent = "";
 
     const btnNext = document.getElementById("btnNextQuestion");
@@ -1014,7 +1116,7 @@
     if (!q) return;
 
     const isCorrect = (userChoice === q.answer);
-    progressData.answers[q.id] = {
+    progressData.answers[q.progressKey] = {
       userAnswer: userChoice,
       isCorrect: isCorrect,
       updatedAt: new Date().toISOString()
@@ -1059,9 +1161,9 @@
     if (!q) return;
     const val = document.getElementById("qMemoInput").value;
     if (val && val.trim().length > 0) {
-      progressData.memos[q.id] = val;
+      progressData.memos[q.progressKey] = val;
     } else {
-      delete progressData.memos[q.id];
+      delete progressData.memos[q.progressKey];
     }
     saveProgress();
     document.getElementById("memoSavedHint").textContent = "メモを保存しました";
@@ -1086,11 +1188,7 @@
     const msg = document.getElementById("backupMsg");
     try {
       const parsed = JSON.parse(area.value);
-      progressData = {
-        answers: parsed.answers && typeof parsed.answers === "object" ? parsed.answers : {},
-        memos: parsed.memos && typeof parsed.memos === "object" ? parsed.memos : {},
-        reviews: parsed.reviews && typeof parsed.reviews === "object" ? parsed.reviews : {}
-      };
+      progressData = normalizeProgressObject(parsed);
       saveProgress();
       updatePoolCount();
       if (!document.getElementById("quizScreen").classList.contains("hidden")) {
@@ -1117,20 +1215,17 @@
     setupAvatarFallback();
     loadProgress();
     normalizeQuestions();
+    updateHeaderAndStatus();
     renderUnitList();
     updatePoolCount();
+
+    document.querySelectorAll('input[name="subjectMode"]').forEach(el => {
+      el.addEventListener("change", handleSubjectChange);
+    });
 
     document.querySelectorAll('input[name="quizMode"], input[name="orderMode"]').forEach(el => {
       el.addEventListener("change", updatePoolCount);
     });
-
-    const statusEl = document.getElementById("dataStatusText");
-    if (allQuestions.length > 0) {
-      statusEl.textContent = `労働基準法：全${allQuestions.length}問 読み込み済み`;
-    } else {
-      statusEl.textContent = "問題データが読み込めませんでした（data_rouki_output.js を確認してください）";
-      setNucchan("data_rouki_output.js が見つからないか中身が空みたいにゃ…配置を確認してね。");
-    }
   }
 
   init();
