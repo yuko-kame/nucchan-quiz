@@ -149,34 +149,59 @@
 
   .nucchan-box {
     display: flex;
-    align-items: flex-start;
-    gap: 14px;
+    align-items: center;
+    gap: 16px;
     background: var(--bg-soft);
     border: 1px solid var(--border-soft);
     border-radius: 16px;
-    padding: 14px 16px;
+    padding: 12px 16px;
     margin-bottom: 18px;
   }
 
   .nucchan-avatar {
-    flex: 0 0 58px;
-    width: 58px;
-    height: 58px;
-    border-radius: 50%;
-    background: #f59e42;
-    border: 2px solid #c96a1c;
+    flex: 0 0 104px;
+    width: 104px;
+    height: 104px;
+    border-radius: 18px;
+    background: #fbf4ec;
+    border: 2px solid var(--border-soft);
+    box-shadow: 0 4px 12px rgba(84, 68, 108, 0.08);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.65rem;
+    overflow: hidden;
+    padding: 4px;
     user-select: none;
   }
 
+  .nucchan-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+    border-radius: 12px;
+    display: block;
+  }
+
+  .nucchan-fallback-emoji {
+    font-size: 2rem;
+    line-height: 1;
+  }
+
+  @media (max-width: 599px) {
+    .nucchan-avatar {
+      flex: 0 0 84px;
+      width: 84px;
+      height: 84px;
+      border-radius: 16px;
+    }
+  }
+
   .nucchan-speech-name {
-    font-size: 0.8rem;
+    font-size: 0.82rem;
     font-weight: 700;
     color: var(--accent-warm-dark);
-    margin-bottom: 2px;
+    margin-bottom: 3px;
   }
 
   .nucchan-speech-text {
@@ -404,11 +429,11 @@
   }
 
   .verdict-ok {
-    color: var(--accent-mint);
+    color: #4b7a36;
   }
 
   .verdict-ng {
-    color: var(--accent-rose);
+    color: #b8651b;
   }
 
   .cite-line {
@@ -472,7 +497,8 @@
 
   .hidden {
     display: none !important;
-  }</style>
+  }
+</style>
 </head>
 <body>
 <div class="app-container">
@@ -501,7 +527,10 @@
   </section>
 
   <div class="nucchan-box">
-    <div class="nucchan-avatar" aria-hidden="true">🐱</div>
+    <div class="nucchan-avatar" aria-hidden="true">
+      <img id="nucchanAvatarImg" src="nucchan.jpeg" alt="ぬっちゃんのイラスト">
+      <span id="nucchanFallbackEmoji" class="nucchan-fallback-emoji hidden">🐱</span>
+    </div>
     <div>
       <div class="nucchan-speech-name">ぬっちゃん</div>
       <p id="nucchanMessage" class="nucchan-speech-text">
@@ -587,7 +616,32 @@
 <script>
 (function() {
   const STORAGE_KEY = "nucchan_quiz_progress_v1";
-  const UNIT_KEY_SEP = ":::";
+  const UNIT_KEY_SEP = "::" + ":";
+
+  // クォーテーション直接記述を避けた安全なHTMLエスケープ表
+  const HTML_ESCAPE_MAP = {
+    "\u0026": "\u0026amp;",
+    "\u003C": "\u0026lt;",
+    "\u003E": "\u0026gt;",
+    "\u0022": "\u0026quot;",
+    "\u0027": "\u0026#39;"
+  };
+
+  // 他科目・他教材へ拡張しやすい章範囲テーブル
+  const CHAPTER_RANGES_BY_SUBJECT = {
+    "労働基準法": [
+      { min: 1, max: 31, label: "第1章 総則" },
+      { min: 32, max: 67, label: "第2章 労働契約" },
+      { min: 68, max: 80, label: "第3章 賃金" },
+      { min: 81, max: 164, label: "第4章 労働時間・休憩・休日・年次有給休暇" },
+      { min: 165, max: 179, label: "第5章 年少者" },
+      { min: 180, max: 189, label: "第6章 妊産婦等" },
+      { min: 190, max: 193, label: "第7章 技能者の養成・災害補償" },
+      { min: 194, max: 203, label: "第8章 就業規則" },
+      { min: 204, max: 209, label: "第9章 寄宿舎・監督機関" },
+      { min: 210, max: 219, label: "第10章 雑則・罰則" }
+    ]
+  };
 
   let allQuestions = [];
   let filteredQuestions = [];
@@ -599,17 +653,34 @@
     reviews: {}
   };
 
+  function setupAvatarFallback() {
+    const img = document.getElementById("nucchanAvatarImg");
+    const fallback = document.getElementById("nucchanFallbackEmoji");
+    if (!img || !fallback) return;
+
+    function applyState() {
+      if (img.complete && img.naturalWidth > 0) {
+        img.style.display = "block";
+        fallback.classList.add("hidden");
+      } else {
+        img.style.display = "none";
+        fallback.classList.remove("hidden");
+      }
+    }
+
+    img.addEventListener("load", applyState);
+    img.addEventListener("error", applyState);
+    applyState();
+  }
+
   function escapeHtml(str) {
-    return String(str || "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;");
+    return String(str || "").replace(/[\u0026\u003C\u003E\u0022\u0027]/g, function(ch) {
+      return HTML_ESCAPE_MAP[ch] || ch;
+    });
   }
 
   function makeUnitKey(chapter, unit) {
-    return `${chapter}${UNIT_KEY_SEP}${unit}`;
+    return String(chapter) + UNIT_KEY_SEP + String(unit);
   }
 
   function loadProgress() {
@@ -636,8 +707,6 @@
     }
   }
 
-  // 将来「ツボ択一式編」「過去10編」や他科目を追加する際も、
-  // データ側に majorChapter / chapterGroup があれば優先し、なければフォールバックで章を補完する
   function resolveChapterName(item, sectionName, numericId) {
     if (item.majorChapter && String(item.majorChapter).trim()) {
       return String(item.majorChapter).trim();
@@ -646,18 +715,15 @@
       return String(item.chapterGroup).trim();
     }
 
-    const subj = String(item.subject || "");
-    if (!subj || subj === "労働基準法") {
-      if (numericId >= 1 && numericId <= 31) return "第1章 総則";
-      if (numericId >= 32 && numericId <= 67) return "第2章 労働契約";
-      if (numericId >= 68 && numericId <= 80) return "第3章 賃金";
-      if (numericId >= 81 && numericId <= 164) return "第4章 労働時間・休憩・休日・年次有給休暇";
-      if (numericId >= 165 && numericId <= 179) return "第5章 年少者";
-      if (numericId >= 180 && numericId <= 189) return "第6章 妊産婦等";
-      if (numericId >= 190 && numericId <= 193) return "第7章 技能者の養成・災害補償";
-      if (numericId >= 194 && numericId <= 203) return "第8章 就業規則";
-      if (numericId >= 204 && numericId <= 209) return "第9章 寄宿舎・監督機関";
-      if (numericId >= 210 && numericId <= 219) return "第10章 雑則・罰則";
+    const subj = String(item.subject || "労働基準法").trim();
+    const ranges = CHAPTER_RANGES_BY_SUBJECT[subj];
+    if (Array.isArray(ranges) && Number.isFinite(numericId)) {
+      for (let i = 0; i < ranges.length; i++) {
+        const r = ranges[i];
+        if (numericId >= r.min && numericId <= r.max) {
+          return r.label;
+        }
+      }
     }
 
     return sectionName ? "その他の単元" : "未分類";
@@ -1048,6 +1114,7 @@
   };
 
   function init() {
+    setupAvatarFallback();
     loadProgress();
     normalizeQuestions();
     renderUnitList();
