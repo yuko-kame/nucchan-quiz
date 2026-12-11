@@ -3,22 +3,23 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ぬっちゃんクイズ｜令和9年度 社労士試験</title>
+<title>ぬっちゃんクイズ（みんなが欲しかった編・労働基準法）｜令和9年度 社労士試験</title>
 <style>
-:root {
-    --bg-main: #fdf8fb;
+  :root {
+    --bg-main: #f7fbff;
     --bg-card: #ffffff;
-    --bg-soft: #f7eef8;
-    --accent-warm: #e57a9c;
-    --accent-warm-dark: #c4577b;
-    --accent-mint: #3b82a6;
-    --accent-mint-soft: #eaf5fb;
+    --bg-soft: #e8f4fc;
+    --bg-lemon: #fffbe6;
+    --accent-sky: #3b82a6;
+    --accent-sky-dark: #255d7a;
+    --accent-lemon: #d99b16;
+    --accent-lemon-soft: #fff4c2;
     --accent-rose: #d95b7b;
     --accent-rose-soft: #fdecef;
-    --text-main: #2c2a35;
-    --text-sub: #666275;
-    --border-soft: #e6d7e8;
-    --shadow-card: 0 8px 24px rgba(84, 68, 108, 0.08);
+    --text-main: #24303c;
+    --text-sub: #586978;
+    --border-soft: #cde3f5;
+    --shadow-card: 0 8px 24px rgba(59, 130, 166, 0.08);
   }
 
   * {
@@ -57,7 +58,7 @@
   .brand-title {
     font-size: 1.1rem;
     font-weight: 700;
-    color: var(--accent-warm-dark);
+    color: var(--accent-sky-dark);
     margin: 0;
   }
 
@@ -88,7 +89,7 @@
 
   button:hover {
     background: var(--bg-soft);
-    border-color: var(--accent-warm);
+    border-color: var(--accent-sky);
   }
 
   button:active {
@@ -96,20 +97,25 @@
   }
 
   button.btn-primary {
-    background: var(--accent-warm);
-    border-color: var(--accent-warm);
+    background: var(--accent-sky);
+    border-color: var(--accent-sky);
     color: #ffffff;
   }
 
   button.btn-primary:hover {
-    background: var(--accent-warm-dark);
-    border-color: var(--accent-warm-dark);
+    background: var(--accent-sky-dark);
+    border-color: var(--accent-sky-dark);
   }
 
   button.btn-secondary {
-    background: var(--bg-soft);
-    border-color: var(--border-soft);
-    color: var(--text-main);
+    background: var(--bg-lemon);
+    border-color: #f3dc8b;
+    color: #5c4300;
+  }
+
+  button.btn-secondary:hover {
+    background: var(--accent-lemon-soft);
+    border-color: var(--accent-lemon);
   }
 
   button.btn-danger-soft {
@@ -119,9 +125,9 @@
   }
 
   button.btn-review-active {
-    background: var(--accent-rose-soft);
-    border-color: var(--accent-rose);
-    color: var(--accent-rose);
+    background: var(--accent-lemon-soft);
+    border-color: var(--accent-lemon);
+    color: #7a5800;
   }
 
   .btn-mini {
@@ -142,8 +148,8 @@
   .card h2 {
     margin: 0 0 12px;
     font-size: 1.08rem;
-    color: var(--accent-warm-dark);
-    border-bottom: 2px solid var(--bg-soft);
+    color: var(--accent-sky-dark);
+    border-bottom: 2px solid var(--bg-lemon);
     padding-bottom: 6px;
   }
 
@@ -151,7 +157,7 @@
     display: flex;
     align-items: center;
     gap: 16px;
-    background: var(--bg-soft);
+    background: linear-gradient(135deg, var(--bg-soft) 0%, var(--bg-lemon) 100%);
     border: 1px solid var(--border-soft);
     border-radius: 16px;
     padding: 12px 16px;
@@ -163,9 +169,9 @@
     width: 104px;
     height: 104px;
     border-radius: 18px;
-    background: #fbf4ec;
-    border: 2px solid var(--border-soft);
-    box-shadow: 0 4px 12px rgba(84, 68, 108, 0.08);
+    background: #fffdf7;
+    border: 2px solid #f3dc8b;
+    box-shadow: 0 4px 12px rgba(59, 130, 166, 0.1);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -200,7 +206,7 @@
   .nucchan-speech-name {
     font-size: 0.82rem;
     font-weight: 700;
-    color: var(--accent-warm-dark);
+    color: var(--accent-sky-dark);
     margin-bottom: 3px;
   }
 
@@ -250,7 +256,7 @@
     padding: 10px 14px;
     background: var(--bg-soft);
     font-weight: 700;
-    color: var(--accent-warm-dark);
+    color: var(--accent-sky-dark);
     cursor: pointer;
   }
 
@@ -325,7 +331,7 @@
 
   .pool-summary {
     font-weight: 700;
-    color: var(--accent-warm-dark);
+    color: var(--accent-sky-dark);
   }
 
   .quiz-meta-row {
@@ -348,12 +354,18 @@
   .badge {
     display: inline-block;
     background: var(--bg-soft);
-    color: var(--accent-warm-dark);
+    color: var(--accent-sky-dark);
     border: 1px solid var(--border-soft);
     border-radius: 8px;
     padding: 2px 9px;
     font-size: 0.8rem;
     font-weight: 600;
+  }
+
+  .badge-lemon {
+    background: var(--bg-lemon);
+    color: #6e5000;
+    border-color: #f3dc8b;
   }
 
   .question-text {
@@ -378,30 +390,30 @@
   }
 
   #btnTrue {
-    background: #fff0f5;
-    border-color: #f2b6c9;
-    color: #b84369;
+    background: #fffbe6;
+    border-color: #ebd078;
+    color: #755400;
   }
 
   #btnTrue:hover {
-    background: #ffe3ed;
-    border-color: #e57a9c;
+    background: #fff3c4;
+    border-color: #d99b16;
   }
 
   #btnTrue.selected {
-    outline: 3px solid #e57a9c;
-    background: #ffd6e5;
+    outline: 3px solid #d99b16;
+    background: #ffeb99;
   }
 
   #btnFalse {
     background: #eef7fd;
     border-color: #b5d8f2;
-    color: #2c6d91;
+    color: #255d7a;
   }
 
   #btnFalse:hover {
     background: #e1f1fb;
-    border-color: #5ea3cc;
+    border-color: #3b82a6;
   }
 
   #btnFalse.selected {
@@ -429,11 +441,11 @@
   }
 
   .verdict-ok {
-    color: #4b7a36;
+    color: #2c6e49;
   }
 
   .verdict-ng {
-    color: #b8651b;
+    color: #b85d19;
   }
 
   .cite-line {
@@ -504,7 +516,7 @@
 <div class="app-container">
   <header class="top-bar">
     <div>
-      <h1 class="brand-title" id="mainHeaderTitle">ぬっちゃんクイズ（令和9年度 社労士試験・労働基準法）</h1>
+      <h1 class="brand-title" id="mainHeaderTitle">ぬっちゃんクイズ（みんなが欲しかった編・労働基準法）</h1>
       <p class="brand-sub" id="dataStatusText">問題データを読み込み中...</p>
     </div>
     <div class="top-actions">
@@ -515,7 +527,7 @@
   <section id="backupPanel" class="card hidden">
     <h2>進捗データのバックアップ・復元</h2>
     <p style="font-size:0.88rem; margin:0 0 10px;">
-      ブラウザ（localStorage）に保存された解答履歴・苦手記録・メモをJSON形式で書き出したり復元したりできます。
+      ブラウザ（localStorage）に保存された解答履歴・要確認・メモをJSON形式で書き出したり復元したりできます。
     </p>
     <div style="display:flex; flex-wrap:wrap; gap:8px;">
       <button type="button" class="btn-secondary" onclick="exportProgressJson()">進捗JSONを書き出し</button>
@@ -534,7 +546,7 @@
     <div>
       <div class="nucchan-speech-name">ぬっちゃん</div>
       <p id="nucchanMessage" class="nucchan-speech-text">
-        やあ、今日もいっしょにがんばろうにゃ！科目と出題条件を選んでスタートしてね。
+        おはようございます。今日は「みんなが欲しかった編」ですね。科目と出題条件を選んで、いっしょに始めていきましょう。
       </p>
     </div>
   </div>
@@ -544,7 +556,6 @@
     <h2>1. 科目を選ぶ</h2>
     <div class="option-group" id="subjectGroup">
       <label class="radio-pill"><input type="radio" name="subjectMode" value="労働基準法" checked> 労働基準法</label>
-      <label class="radio-pill"><input type="radio" name="subjectMode" value="労働安全衛生法"> 労働安全衛生法</label>
     </div>
 
     <h2>2. 出題モードを選ぶ</h2>
@@ -580,7 +591,7 @@
     <div class="quiz-meta-row">
       <div>
         <span class="badge" id="qSubjectBadge">科目</span>
-        <span class="badge" id="qNumberBadge">No.001</span>
+        <span class="badge badge-lemon" id="qNumberBadge">No.001</span>
         <span class="badge" id="qUnitBadge">単元</span>
         <span id="qPastBadge" style="margin-left:4px;"></span>
       </div>
@@ -619,48 +630,23 @@
   </section>
 </div>
 
-<script src="data_rouki_output.js"></script>
-<script src="data_anei_output.js"></script>
+<script src="data_minna_rouki.js"></script>
+<script src="data_minna_anei.js"></script>
 <script>
 (function() {
-  const STORAGE_KEY = "nucchan_quiz_progress_v1";
+  const SERIES_LABEL = "みんなが欲しかった編";
+  const STORAGE_KEY = "nucchan_minna_progress_v1";
   const UNIT_KEY_SEP = "::" + ":";
   const PROGRESS_KEY_SEP = "::";
-
   const SUBJECT_ROUKI = "労働基準法";
   const SUBJECT_ANEI = "労働安全衛生法";
 
-  // クォーテーション直接記述を避けた安全なHTMLエスケープ表
   const HTML_ESCAPE_MAP = {
     "\u0026": "\u0026amp;",
     "\u003C": "\u0026lt;",
     "\u003E": "\u0026gt;",
     "\u0022": "\u0026quot;",
     "\u0027": "\u0026#39;"
-  };
-
-  // 他科目・他教材へ拡張しやすい章範囲テーブル
-  const CHAPTER_RANGES_BY_SUBJECT = {
-    [SUBJECT_ROUKI]: [
-      { min: 1, max: 31, label: "第1章 総則" },
-      { min: 32, max: 67, label: "第2章 労働契約" },
-      { min: 68, max: 80, label: "第3章 賃金" },
-      { min: 81, max: 164, label: "第4章 労働時間・休憩・休日・年次有給休暇" },
-      { min: 165, max: 179, label: "第5章 年少者" },
-      { min: 180, max: 189, label: "第6章 妊産婦等" },
-      { min: 190, max: 193, label: "第7章 技能者の養成・災害補償" },
-      { min: 194, max: 203, label: "第8章 就業規則" },
-      { min: 204, max: 209, label: "第9章 寄宿舎・監督機関" },
-      { min: 210, max: 219, label: "第10章 雑則・罰則" }
-    ],
-    [SUBJECT_ANEI]: [
-      { min: 1, max: 12, label: "第1章 総則" },
-      { min: 13, max: 35, label: "第2章 安全衛生管理体制" },
-      { min: 36, max: 52, label: "第3章 労働者の危険又は健康障害を防止するための措置" },
-      { min: 53, max: 68, label: "第4章 機械等並びに有害物に関する規制" },
-      { min: 69, max: 77, label: "第5章 労働者の就業に当たつての措置" },
-      { min: 78, max: 96, label: "第6章 健康の保持増進のための措置・雑則・罰則" }
-    ]
   };
 
   let allQuestions = [];
@@ -707,30 +693,12 @@
     return String(subject) + PROGRESS_KEY_SEP + String(questionId);
   }
 
-  // 従来の科目名なしキー（例："1"）を「労働基準法::1」へ自動引き継ぎ
-  function migrateLegacyProgressMap(mapObj, defaultSubject) {
-    const out = {};
-    if (!mapObj || typeof mapObj !== "object") return out;
-
-    for (const [k, v] of Object.entries(mapObj)) {
-      if (String(k).indexOf(PROGRESS_KEY_SEP) !== -1) {
-        out[k] = v;
-      } else {
-        const migratedKey = makeProgressKey(defaultSubject, k);
-        if (!(migratedKey in out)) {
-          out[migratedKey] = v;
-        }
-      }
-    }
-    return out;
-  }
-
   function normalizeProgressObject(rawObj) {
     const parsed = rawObj && typeof rawObj === "object" ? rawObj : {};
     return {
-      answers: migrateLegacyProgressMap(parsed.answers, SUBJECT_ROUKI),
-      memos: migrateLegacyProgressMap(parsed.memos, SUBJECT_ROUKI),
-      reviews: migrateLegacyProgressMap(parsed.reviews, SUBJECT_ROUKI)
+      answers: parsed.answers && typeof parsed.answers === "object" ? parsed.answers : {},
+      memos: parsed.memos && typeof parsed.memos === "object" ? parsed.memos : {},
+      reviews: parsed.reviews && typeof parsed.reviews === "object" ? parsed.reviews : {}
     };
   }
 
@@ -738,9 +706,7 @@
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
-        const parsed = JSON.parse(raw);
-        progressData = normalizeProgressObject(parsed);
-        saveProgress();
+        progressData = normalizeProgressObject(JSON.parse(raw));
       }
     } catch (e) {
       console.warn("進捗データの読み込みに失敗しました:", e);
@@ -755,43 +721,22 @@
     }
   }
 
-  function resolveChapterName(item, subjectName, sectionName, numericId) {
-    if (item.majorChapter && String(item.majorChapter).trim()) {
-      return String(item.majorChapter).trim();
-    }
-    if (item.chapterGroup && String(item.chapterGroup).trim()) {
-      return String(item.chapterGroup).trim();
-    }
-
-    const ranges = CHAPTER_RANGES_BY_SUBJECT[subjectName];
-    if (Array.isArray(ranges) && Number.isFinite(numericId)) {
-      for (let i = 0; i < ranges.length; i++) {
-        const r = ranges[i];
-        if (numericId >= r.min && numericId <= r.max) {
-          return r.label;
-        }
-      }
-    }
-
-    return sectionName ? "その他の単元" : "未分類";
-  }
-
   function normalizeSubjectItems(sourceArray, fallbackSubject) {
     if (!Array.isArray(sourceArray)) return [];
     return sourceArray.map((item, idx) => {
       const subject = String(item.subject || fallbackSubject || SUBJECT_ROUKI).trim() || SUBJECT_ROUKI;
       const id = String(item.id || item.no || String(idx + 1).padStart(3, "0"));
-      const numericId = Number(item.id || item.no || (idx + 1));
+      const chapter = String(item.majorChapter || item.chapterGroup || subject).trim() || subject;
       const unit = String(item.unit || item.section || item.chapter || "未分類").trim() || "未分類";
-      const chapter = resolveChapterName(item, subject, unit, numericId);
       const unitKey = makeUnitKey(subject, chapter, unit);
       const progressKey = makeProgressKey(subject, id);
       const question = String(item.question || item.q || item.text || "");
-      let answer = item.answer;
-      if (typeof answer === "string") {
-        answer = (answer === "true" || answer === "○" || answer === "正" || answer === "1");
+      let rawAns = (item.answer !== undefined) ? item.answer : item.isCorrect;
+      let answer;
+      if (typeof rawAns === "string") {
+        answer = (rawAns === "true" || rawAns === "○" || rawAns === "正" || rawAns === "1");
       } else {
-        answer = Boolean(answer);
+        answer = Boolean(rawAns);
       }
       const explanation = String(item.explanation || item.exp || item.commentary || "");
       const citation = String(item.citation || item.cite || item.source || "");
@@ -815,20 +760,36 @@
   }
 
   function normalizeQuestions() {
-    const roukiSource = Array.isArray(window.QUIZ_DATA_LIST)
-      ? window.QUIZ_DATA_LIST
-      : (Array.isArray(window.QUIZ_DATA)
-        ? window.QUIZ_DATA
-        : (Array.isArray(window.questions) ? window.questions : []));
+    const roukiList = Array.isArray(window.QUIZ_DATA_MINNA)
+      ? window.QUIZ_DATA_MINNA
+      : (Array.isArray(window.QUIZ_DATA_LIST)
+        ? window.QUIZ_DATA_LIST
+        : (Array.isArray(window.QUIZ_DATA) ? window.QUIZ_DATA : []));
 
-    const aneiSource = Array.isArray(window.QUIZ_DATA_ANEI)
+    const aneiList = Array.isArray(window.QUIZ_DATA_ANEI)
       ? window.QUIZ_DATA_ANEI
-      : [];
+      : (Array.isArray(window.dataMinnaAnei) ? window.dataMinnaAnei : []);
 
     allQuestions = [
-      ...normalizeSubjectItems(roukiSource, SUBJECT_ROUKI),
-      ...normalizeSubjectItems(aneiSource, SUBJECT_ANEI)
+      ...normalizeSubjectItems(roukiList, SUBJECT_ROUKI),
+      ...normalizeSubjectItems(aneiList, SUBJECT_ANEI)
     ];
+  }
+
+  function renderSubjectRadios() {
+    const subjects = Array.from(new Set(allQuestions.map(q => q.subject)));
+    const list = subjects.length > 0 ? subjects : [SUBJECT_ROUKI];
+    const group = document.getElementById("subjectGroup");
+    group.innerHTML = list.map((subj, idx) => `
+      <label class="radio-pill">
+        <input type="radio" name="subjectMode" value="${escapeHtml(subj)}" ${idx === 0 ? "checked" : ""}>
+        ${escapeHtml(subj)}
+      </label>
+    `).join("");
+
+    document.querySelectorAll('input[name="subjectMode"]').forEach(el => {
+      el.addEventListener("change", handleSubjectChange);
+    });
   }
 
   function getSelectedSubject() {
@@ -986,17 +947,15 @@
 
   function updateHeaderAndStatus() {
     const subject = getSelectedSubject();
-    const roukiCount = getSubjectQuestions(SUBJECT_ROUKI).length;
-    const aneiCount = getSubjectQuestions(SUBJECT_ANEI).length;
-
-    document.getElementById("mainHeaderTitle").textContent = `ぬっちゃんクイズ（令和9年度 社労士試験・${subject}）`;
+    document.getElementById("mainHeaderTitle").textContent = `ぬっちゃんクイズ（${SERIES_LABEL}・${subject}）`;
+    document.title = `ぬっちゃんクイズ（${SERIES_LABEL}・${subject}）｜令和9年度 社労士試験`;
 
     const statusEl = document.getElementById("dataStatusText");
     if (allQuestions.length > 0) {
-      statusEl.textContent = `労基法：${roukiCount}問 ／ 安衛法：${aneiCount}問 読み込み済み`;
+      statusEl.textContent = `${SERIES_LABEL}：${subject} ${getSubjectQuestions(subject).length}問 読み込み済み`;
     } else {
-      statusEl.textContent = "問題データが読み込めませんでした（JSファイルの配置を確認してください）";
-      setNucchan("問題データが見つからないか中身が空みたいにゃ…配置を確認してね。");
+      statusEl.textContent = "問題データをまだ読み込んでいません";
+      setNucchan("まだ問題データが読み込まれていません。data_minna_rouki.js や data_minna_anei.js を確認しましょう。");
     }
   }
 
@@ -1011,20 +970,20 @@
     renderUnitList();
     updatePoolCount();
     const subject = getSelectedSubject();
-    setNucchan(`${subject}に切り替えたにゃ！出題条件を選んでスタートしてね。`);
+    setNucchan(`${subject}をえらびました。出題条件を決めてスタートしましょう。`);
   }
 
   window.startQuiz = function() {
     filteredQuestions = buildFilteredQuestions();
     if (filteredQuestions.length === 0) {
-      setNucchan("条件に合う問題が0問だったにゃ。科目・モード・単元を見直してみてね！");
+      setNucchan("条件に合う問題が0問でした。科目・出題モード・単元を見直してみてくださいね。");
       updatePoolCount();
       return;
     }
     currentIndex = 0;
     document.getElementById("setupScreen").classList.add("hidden");
     document.getElementById("quizScreen").classList.remove("hidden");
-    setNucchan("さあスタートにゃ！問題文の「ただし」「〜ない」にも注意して読んでね。");
+    setNucchan("クイズを始めましょう。問題文の言い回しや例外・ただし書きにも気を付けて読んでみてください。");
     renderCurrentQuestion();
   };
 
@@ -1033,7 +992,7 @@
     document.getElementById("quizScreen").classList.add("hidden");
     document.getElementById("setupScreen").classList.remove("hidden");
     updatePoolCount();
-    setNucchan("条件選択画面に戻ったにゃ。次のセットもいっしょに解こうね！");
+    setNucchan("条件選択画面に戻りました。次のセットも無理のないペースで進めましょう。");
   };
 
   function updateReviewButtonState(progressKey) {
@@ -1048,10 +1007,10 @@
     if (!q) return;
     if (progressData.reviews[q.progressKey]) {
       delete progressData.reviews[q.progressKey];
-      setNucchan("要確認をはずしたにゃ。スッキリしたね！");
+      setNucchan("要確認マークをはずしました。");
     } else {
       progressData.reviews[q.progressKey] = true;
-      setNucchan("要確認にチェックしたにゃ！あとで見返そうね。");
+      setNucchan("要確認マークを付けました。あとで見返せるようにしておきましょう。");
     }
     saveProgress();
     updateReviewButtonState(q.progressKey);
@@ -1102,10 +1061,10 @@
     const correctLabel = q.answer ? "○（正しい）" : "×（誤り）";
     if (isCorrect) {
       verdictEl.className = "verdict-banner verdict-ok";
-      verdictEl.textContent = `正解にゃ！［解答：${correctLabel}］`;
+      verdictEl.textContent = `正解です。［解答：${correctLabel}］`;
     } else {
       verdictEl.className = "verdict-banner verdict-ng";
-      verdictEl.textContent = `残念、不正解にゃ…［解答：${correctLabel}］`;
+      verdictEl.textContent = `今回は不正解でした。［解答：${correctLabel}］`;
     }
     document.getElementById("explanationText").textContent = q.explanation || "解説データはありません。";
     document.getElementById("citeText").textContent = q.citation ? `根拠：${q.citation}` : "";
@@ -1130,9 +1089,9 @@
     document.getElementById("explanationBox").classList.add("show");
 
     if (isCorrect) {
-      setNucchan("ナイス正解にゃ！その調子で根拠条文も押さえていこう。");
+      setNucchan("正解おめでとうございます。解説のポイントもあわせて確認しておきましょう。");
     } else {
-      setNucchan("惜しいにゃ！解説と根拠条文を確認して、どこがひっかけか整理しよう。");
+      setNucchan("大丈夫です。どこがポイントだったか解説で確認して、次に活かしていきましょう。");
     }
   };
 
@@ -1142,7 +1101,7 @@
       currentIndex--;
       renderCurrentQuestion();
     } else {
-      setNucchan("ここが今回のセットの1問目だにゃ！");
+      setNucchan("こちらが今回のセットの1問目です。");
     }
   };
 
@@ -1152,7 +1111,7 @@
       currentIndex++;
       renderCurrentQuestion();
     } else {
-      setNucchan("今回のセットは最後まで到達したにゃ！おつかれさま〜。");
+      setNucchan("今回のセットは最後まで進みました。お疲れさまでした。");
     }
   };
 
@@ -1215,13 +1174,10 @@
     setupAvatarFallback();
     loadProgress();
     normalizeQuestions();
+    renderSubjectRadios();
     updateHeaderAndStatus();
     renderUnitList();
     updatePoolCount();
-
-    document.querySelectorAll('input[name="subjectMode"]').forEach(el => {
-      el.addEventListener("change", handleSubjectChange);
-    });
 
     document.querySelectorAll('input[name="quizMode"], input[name="orderMode"]').forEach(el => {
       el.addEventListener("change", updatePoolCount);
