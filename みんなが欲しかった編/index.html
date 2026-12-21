@@ -632,6 +632,8 @@
 
 <script src="data_minna_rouki.js"></script>
 <script src="data_minna_anei.js"></script>
+<script src="data_koyo_minna_1.js"></script>
+<script src="data_koyo_minna_2.js"></script>
 <script>
 (function() {
   const SERIES_LABEL = "みんなが欲しかった編";
@@ -640,6 +642,8 @@
   const PROGRESS_KEY_SEP = "::";
   const SUBJECT_ROUKI = "労働基準法";
   const SUBJECT_ANEI = "労働安全衛生法";
+  const SUBJECT_KOYO_1 = "雇用保険法（前半）";
+  const SUBJECT_KOYO_2 = "雇用保険法（後半）";
 
   const HTML_ESCAPE_MAP = {
     "\u0026": "\u0026amp;",
@@ -727,7 +731,9 @@
       const subject = String(item.subject || fallbackSubject || SUBJECT_ROUKI).trim() || SUBJECT_ROUKI;
       const id = String(item.id || item.no || String(idx + 1).padStart(3, "0"));
       const chapter = String(item.majorChapter || item.chapterGroup || subject).trim() || subject;
-      const unit = String(item.unit || item.section || item.chapter || "未分類").trim() || "未分類";
+      const levelLabel = item.level ? `[${item.level}] ` : "";
+      const rawUnit = item.unit || item.section || item.chapter || "未分類";
+      const unit = String(levelLabel + rawUnit).trim() || "未分類";
       const unitKey = makeUnitKey(subject, chapter, unit);
       const progressKey = makeProgressKey(subject, id);
       const question = String(item.question || item.q || item.text || "");
@@ -740,7 +746,7 @@
       }
       const explanation = String(item.explanation || item.exp || item.commentary || "");
       const citation = String(item.citation || item.cite || item.source || "");
-      const pastInfo = String(item.pastInfo || item.past || "");
+      const pastInfo = String(item.pastInfo || item.past || (item.num ? `第${item.num}問` : ""));
 
       return {
         id,
@@ -759,6 +765,14 @@
     });
   }
 
+  function normalizeKoyoDataset(datasetKey, fallbackSubject) {
+    const store = window.NUCCHAN_QUIZ_DATA || {};
+    const entry = store[datasetKey];
+    if (!entry || !Array.isArray(entry.questions)) return [];
+    const subj = (entry.meta && entry.meta.subject) ? entry.meta.subject : fallbackSubject;
+    return normalizeSubjectItems(entry.questions, subj);
+  }
+
   function normalizeQuestions() {
     const roukiList = Array.isArray(window.QUIZ_DATA_MINNA)
       ? window.QUIZ_DATA_MINNA
@@ -770,9 +784,14 @@
       ? window.QUIZ_DATA_ANEI
       : (Array.isArray(window.dataMinnaAnei) ? window.dataMinnaAnei : []);
 
+    const koyo1List = normalizeKoyoDataset("koyo_minna_1", SUBJECT_KOYO_1);
+    const koyo2List = normalizeKoyoDataset("koyo_minna_2", SUBJECT_KOYO_2);
+
     allQuestions = [
       ...normalizeSubjectItems(roukiList, SUBJECT_ROUKI),
-      ...normalizeSubjectItems(aneiList, SUBJECT_ANEI)
+      ...normalizeSubjectItems(aneiList, SUBJECT_ANEI),
+      ...koyo1List,
+      ...koyo2List
     ];
   }
 
@@ -955,7 +974,7 @@
       statusEl.textContent = `${SERIES_LABEL}：${subject} ${getSubjectQuestions(subject).length}問 読み込み済み`;
     } else {
       statusEl.textContent = "問題データをまだ読み込んでいません";
-      setNucchan("まだ問題データが読み込まれていません。data_minna_rouki.js や data_minna_anei.js を確認しましょう。");
+      setNucchan("まだ問題データが読み込まれていません。data_minna_rouki.js や data_koyo_minna_1.js を確認しましょう。");
     }
   }
 
