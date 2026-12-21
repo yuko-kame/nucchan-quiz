@@ -368,6 +368,12 @@
     border-color: #f3dc8b;
   }
 
+  .badge-deferred {
+    background: var(--accent-rose-soft);
+    color: var(--accent-rose);
+    border-color: #f3c2c8;
+  }
+
   .question-text {
     font-size: 1.05rem;
     font-weight: 600;
@@ -593,6 +599,7 @@
         <span class="badge" id="qSubjectBadge">科目</span>
         <span class="badge badge-lemon" id="qNumberBadge">No.001</span>
         <span class="badge" id="qUnitBadge">単元</span>
+        <span class="badge badge-deferred hidden" id="qDeferredBadge">後回しメモ</span>
         <span id="qPastBadge" style="margin-left:4px;"></span>
       </div>
       <div class="quiz-meta-right">
@@ -634,6 +641,8 @@
 <script src="data_minna_anei.js"></script>
 <script src="data_koyo_minna_1.js"></script>
 <script src="data_koyo_minna_2.js"></script>
+<script src="data_rousai_minna_1.js"></script>
+<script src="data_rousai_minna_2.js"></script>
 <script>
 (function() {
   const SERIES_LABEL = "みんなが欲しかった編";
@@ -644,6 +653,8 @@
   const SUBJECT_ANEI = "労働安全衛生法";
   const SUBJECT_KOYO_1 = "雇用保険法（前半）";
   const SUBJECT_KOYO_2 = "雇用保険法（後半）";
+  const SUBJECT_ROUSAI_1 = "労働者災害補償保険法（前半）";
+  const SUBJECT_ROUSAI_2 = "労働者災害補償保険法（後半）";
 
   const HTML_ESCAPE_MAP = {
     "\u0026": "\u0026amp;",
@@ -747,6 +758,8 @@
       const explanation = String(item.explanation || item.exp || item.commentary || "");
       const citation = String(item.citation || item.cite || item.source || "");
       const pastInfo = String(item.pastInfo || item.past || (item.num ? `第${item.num}問` : ""));
+      const deferred = Boolean(item.deferred);
+      const note = String(item.note || "");
 
       return {
         id,
@@ -760,12 +773,14 @@
         explanation,
         citation,
         pastInfo,
+        deferred,
+        note,
         _index: idx
       };
     });
   }
 
-  function normalizeKoyoDataset(datasetKey, fallbackSubject) {
+  function normalizeNamespacedDataset(datasetKey, fallbackSubject) {
     const store = window.NUCCHAN_QUIZ_DATA || {};
     const entry = store[datasetKey];
     if (!entry || !Array.isArray(entry.questions)) return [];
@@ -784,14 +799,18 @@
       ? window.QUIZ_DATA_ANEI
       : (Array.isArray(window.dataMinnaAnei) ? window.dataMinnaAnei : []);
 
-    const koyo1List = normalizeKoyoDataset("koyo_minna_1", SUBJECT_KOYO_1);
-    const koyo2List = normalizeKoyoDataset("koyo_minna_2", SUBJECT_KOYO_2);
+    const koyo1List = normalizeNamespacedDataset("koyo_minna_1", SUBJECT_KOYO_1);
+    const koyo2List = normalizeNamespacedDataset("koyo_minna_2", SUBJECT_KOYO_2);
+    const rousai1List = normalizeNamespacedDataset("rousai_minna_1", SUBJECT_ROUSAI_1);
+    const rousai2List = normalizeNamespacedDataset("rousai_minna_2", SUBJECT_ROUSAI_2);
 
     allQuestions = [
       ...normalizeSubjectItems(roukiList, SUBJECT_ROUKI),
       ...normalizeSubjectItems(aneiList, SUBJECT_ANEI),
       ...koyo1List,
-      ...koyo2List
+      ...koyo2List,
+      ...rousai1List,
+      ...rousai2List
     ];
   }
 
@@ -974,7 +993,7 @@
       statusEl.textContent = `${SERIES_LABEL}：${subject} ${getSubjectQuestions(subject).length}問 読み込み済み`;
     } else {
       statusEl.textContent = "問題データをまだ読み込んでいません";
-      setNucchan("まだ問題データが読み込まれていません。data_minna_rouki.js や data_koyo_minna_1.js を確認しましょう。");
+      setNucchan("まだ問題データが読み込まれていません。data_minna_rouki.js や data_rousai_minna_1.js を確認しましょう。");
     }
   }
 
@@ -1042,6 +1061,13 @@
     document.getElementById("qSubjectBadge").textContent = q.subject;
     document.getElementById("qNumberBadge").textContent = `No.${q.id}`;
     document.getElementById("qUnitBadge").textContent = q.unit;
+    const deferredBadge = document.getElementById("qDeferredBadge");
+    if (q.deferred) {
+      deferredBadge.textContent = q.note ? `後回し：${q.note}` : "後回しメモ";
+      deferredBadge.classList.remove("hidden");
+    } else {
+      deferredBadge.classList.add("hidden");
+    }
     document.getElementById("qPastBadge").textContent = q.pastInfo ? `［${q.pastInfo}］` : "";
     document.getElementById("qProgressText").textContent = `${currentIndex + 1} / ${filteredQuestions.length}`;
     document.getElementById("questionText").textContent = q.question;
