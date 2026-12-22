@@ -51,11 +51,12 @@
   .radio-pill { display: inline-flex; align-items: center; gap: 6px; background: var(--bg-main); border: 1px solid var(--border-soft); border-radius: 999px; padding: 7px 14px; font-size: 0.9rem; cursor: pointer; }
   .radio-pill input { margin: 0; }
   .chapter-group { border: 1px solid var(--border-soft); border-radius: 14px; background: var(--bg-main); margin-bottom: 10px; overflow: hidden; }
-  .chapter-summary { list-style: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; background: var(--bg-soft); font-weight: 700; color: var(--accent-sky-dark); cursor: pointer; }
-  .chapter-summary::-webkit-details-marker { display: none; }
-  .chapter-title-text { flex: 1; min-width: 180px; }
+  .chapter-summary-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; background: var(--bg-soft); }
+  .chapter-toggle-btn { display: inline-flex; align-items: center; gap: 6px; flex: 1; min-width: 180px; text-align: left; background: transparent; border: none; padding: 2px 4px; font-weight: 700; color: var(--accent-sky-dark); }
+  .chapter-toggle-btn:hover { background: rgba(255, 255, 255, 0.55); }
   .chapter-actions { display: inline-flex; align-items: center; gap: 6px; }
-  .chapter-body { padding: 10px 12px 12px; }
+  .chapter-body { padding: 10px 12px 12px; display: none; }
+  .chapter-group.open .chapter-body { display: block; }
   .unit-list { display: grid; grid-template-columns: 1fr; gap: 8px; }
   @media (min-width: 600px) { .unit-list { grid-template-columns: 1fr 1fr; } }
   .unit-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 12px; background: var(--bg-card); border: 1px solid var(--border-soft); border-radius: 12px; font-size: 0.9rem; cursor: pointer; }
@@ -364,6 +365,14 @@
     }
     return Array.from(chapterMap.values()).map(chObj => ({ chapter: chObj.chapter, totalCount: chObj.totalCount, units: Array.from(chObj.units.values()) }));
   }
+  window.toggleChapterGroup = function(chapterIndex) {
+    const el = document.getElementById("chapter_group_" + chapterIndex);
+    const btn = document.getElementById("chapter_toggle_" + chapterIndex);
+    if (!el) return;
+    const nextOpen = !el.classList.contains("open");
+    el.classList.toggle("open", nextOpen);
+    if (btn) btn.setAttribute("aria-expanded", String(nextOpen));
+  };
   window.setChapterUnits = function(chapterIndex, checked) {
     const el = document.getElementById("chapter_group_" + chapterIndex);
     if (!el) return;
@@ -380,7 +389,7 @@
         const inputId = "unit_cb_" + (cbCounter++);
         return `<div class="unit-item"><label for="${inputId}"><input type="checkbox" id="${inputId}" class="unit-checkbox" value="${escapeHtml(u.unitKey)}" checked onchange="updatePoolCount()"><span>${escapeHtml(u.unit)}</span></label><span class="unit-count">${u.count}問</span></div>`;
       }).join("");
-      return `<details class="chapter-group" id="chapter_group_${gIdx}" open><summary class="chapter-summary"><span class="chapter-title-text">${escapeHtml(grp.chapter)}（${grp.totalCount}問）</span><span class="chapter-actions" onclick="event.stopPropagation();"><button type="button" class="btn-secondary btn-mini" onclick="setChapterUnits(${gIdx}, true)">章全選択</button><button type="button" class="btn-secondary btn-mini" onclick="setChapterUnits(${gIdx}, false)">章解除</button></span></summary><div class="chapter-body"><div class="unit-list">${cards}</div></div></details>`;
+      return `<div class="chapter-group open" id="chapter_group_${gIdx}"><div class="chapter-summary-row"><button type="button" class="chapter-toggle-btn" id="chapter_toggle_${gIdx}" aria-expanded="true" onclick="toggleChapterGroup(${gIdx})">${escapeHtml(grp.chapter)}（${grp.totalCount}問）</button><span class="chapter-actions"><button type="button" class="btn-secondary btn-mini" onclick="setChapterUnits(${gIdx}, true)">章全選択</button><button type="button" class="btn-secondary btn-mini" onclick="setChapterUnits(${gIdx}, false)">章解除</button></span></div><div class="chapter-body"><div class="unit-list">${cards}</div></div></div>`;
     }).join("");
   }
   window.setAllUnits = function(checked) { document.querySelectorAll(".unit-checkbox").forEach(cb => cb.checked = checked); updatePoolCount(); };
@@ -412,7 +421,7 @@
   function handleSubjectChange() { updateHeaderAndStatus(); renderUnitList(); updatePoolCount(); setNucchan(`${getSelectedSubject()}をえらびました。`); }
   window.startQuiz = function() {
     filteredQuestions = buildFilteredQuestions();
-    if (filteredQuestions.length === 0) { setNucchan("条件に合う問題が0問でした。"); return; }
+    if (filteredQuestions.length === 0) { setNucchan("条件に合う問題が0問でした。単元や出題モードを見直してみてくださいね。"); return; }
     currentIndex = 0;
     document.getElementById("setupScreen").classList.add("hidden");
     document.getElementById("quizScreen").classList.remove("hidden");
@@ -441,7 +450,7 @@
     document.getElementById("qSubjectBadge").textContent = q.subject;
     document.getElementById("qNumberBadge").textContent = `No.${q.id}`;
     document.getElementById("qUnitBadge").textContent = q.unit;
-    document.getElementById("qDeferredBadge").classList.add("hidden");
+    document.getElementById("qDeferredBadge").classList.toggle("hidden", !q.deferred);
     document.getElementById("qPastBadge").textContent = q.pastInfo ? `［${q.pastInfo}］` : "";
     document.getElementById("qProgressText").textContent = `${currentIndex + 1} / ${filteredQuestions.length}`;
     document.getElementById("questionText").textContent = q.question;
@@ -478,7 +487,7 @@
     if (val && val.trim().length > 0) progressData.memos[q.progressKey] = val;
     else delete progressData.memos[q.progressKey];
     saveProgress();
-    document.getElementById("memoSavedHint").textContent = "メモを保存しました";
+    document.getElementById("memoSavedHint").textContent = "メモを保存しました（自動保存）";
   };
   function setNucchan(msg) { document.getElementById("nucchanMessage").textContent = msg; }
   window.toggleBackupPanel = function() { document.getElementById("backupPanel").classList.toggle("hidden"); };
@@ -489,7 +498,11 @@
   };
   window.resetAllProgress = function() {
     if (!confirm("解答履歴・要確認・メモをすべて削除しますか？")) return;
-    progressData = { answers: {}, memos: {}, reviews: {} }; saveProgress(); updatePoolCount();
+    progressData = { answers: {}, memos: {}, reviews: {} };
+    saveProgress();
+    updatePoolCount();
+    document.getElementById("backupMsg").textContent = "全履歴をリセットしました。";
+    setNucchan("進捗をリセットしました。また一からいっしょに頑張りましょう！");
   };
   function init() {
     setupAvatarFallback(); loadProgress(); normalizeQuestions(); renderSubjectRadios(); updateHeaderAndStatus(); renderUnitList(); updatePoolCount();
