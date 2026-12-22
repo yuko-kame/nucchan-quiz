@@ -646,6 +646,9 @@
 <script src="data_choushu_minna_1.js"></script>
 <script src="data_choushu_minna_2.js"></script>
 <script src="data_choushu_minna_3.js"></script>
+<script src="data_kokunen_minna_1.js"></script>
+<script src="data_kokunen_minna_2.js"></script>
+<script src="data_kokunen_minna_3.js"></script>
 <script>
 (function() {
   const SERIES_LABEL = "みんなが欲しかった編";
@@ -661,6 +664,9 @@
   const SUBJECT_CHOSHU_1 = "労働保険徴収法（前半）";
   const SUBJECT_CHOSHU_2 = "労働保険徴収法（中間）";
   const SUBJECT_CHOSHU_3 = "労働保険徴収法（後半）";
+  const SUBJECT_KOKUNEN_1 = "国民年金法（前半）";
+  const SUBJECT_KOKUNEN_2 = "国民年金法（中間）";
+  const SUBJECT_KOKUNEN_3 = "国民年金法（後半）";
 
   const HTML_ESCAPE_MAP = {
     "\u0026": "\u0026amp;",
@@ -812,6 +818,9 @@
     const choshu1List = normalizeNamespacedDataset("choushu_minna_1", SUBJECT_CHOSHU_1);
     const choshu2List = normalizeNamespacedDataset("choushu_minna_2", SUBJECT_CHOSHU_2);
     const choshu3List = normalizeNamespacedDataset("choushu_minna_3", SUBJECT_CHOSHU_3);
+    const kokunen1List = normalizeNamespacedDataset("kokunen_minna_1", SUBJECT_KOKUNEN_1);
+    const kokunen2List = normalizeNamespacedDataset("kokunen_minna_2", SUBJECT_KOKUNEN_2);
+    const kokunen3List = normalizeNamespacedDataset("kokunen_minna_3", SUBJECT_KOKUNEN_3);
 
     allQuestions = [
       ...normalizeSubjectItems(roukiList, SUBJECT_ROUKI),
@@ -822,7 +831,10 @@
       ...rousai2List,
       ...choshu1List,
       ...choshu2List,
-      ...choshu3List
+      ...choshu3List,
+      ...kokunen1List,
+      ...kokunen2List,
+      ...kokunen3List
     ];
   }
 
@@ -1005,7 +1017,7 @@
       statusEl.textContent = `${SERIES_LABEL}：${subject} ${getSubjectQuestions(subject).length}問 読み込み済み`;
     } else {
       statusEl.textContent = "問題データをまだ読み込んでいません";
-      setNucchan("まだ問題データが読み込まれていません。data_minna_rouki.js や data_choushu_minna_3.js を確認しましょう。");
+      setNucchan("まだ問題データが読み込まれていません。data_minna_rouki.js や data_kokunen_minna_3.js を確認しましょう。");
     }
   }
 
