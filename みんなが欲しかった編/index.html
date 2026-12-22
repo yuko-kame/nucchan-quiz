@@ -639,6 +639,8 @@
 
 <script src="data_minna_rouki.js"></script>
 <script src="data_minna_anei.js"></script>
+<script src="data_kenpo_minna_1.js"></script>
+<script src="data_kenpo_minna_2.js"></script>
 <script src="data_koyo_minna_1.js"></script>
 <script src="data_koyo_minna_2.js"></script>
 <script src="data_rousai_minna_1.js"></script>
@@ -659,6 +661,8 @@
   const PROGRESS_KEY_SEP = "::";
   const SUBJECT_ROUKI = "労働基準法";
   const SUBJECT_ANEI = "労働安全衛生法";
+  const SUBJECT_KENPO_1 = "健康保険法（前半）";
+  const SUBJECT_KENPO_2 = "健康保険法（後半）";
   const SUBJECT_KOYO_1 = "雇用保険法（前半）";
   const SUBJECT_KOYO_2 = "雇用保険法（後半）";
   const SUBJECT_ROUSAI_1 = "労働者災害補償保険法（前半）";
@@ -673,6 +677,8 @@
   const SUBJECT_KOUSEI_2 = "厚生年金保険法（後半）";
 
   const SUBJECT_CONFIG = [
+    { key: "kenpo_minna_1", fallbackSubject: SUBJECT_KENPO_1 },
+    { key: "kenpo_minna_2", fallbackSubject: SUBJECT_KENPO_2 },
     { key: "koyo_minna_1", fallbackSubject: SUBJECT_KOYO_1 },
     { key: "koyo_minna_2", fallbackSubject: SUBJECT_KOYO_2 },
     { key: "rousai_minna_1", fallbackSubject: SUBJECT_ROUSAI_1 },
@@ -1020,7 +1026,7 @@
       statusEl.textContent = `${SERIES_LABEL}：${subject} ${getSubjectQuestions(subject).length}問 読み込み済み`;
     } else {
       statusEl.textContent = "問題データをまだ読み込んでいません";
-      setNucchan("まだ問題データが読み込まれていません。data_kousei_minna_1.js や data_kousei_minna_2.js を確認しましょう。");
+      setNucchan("まだ問題データが読み込まれていません。data_kenpo_minna_1.js や data_kenpo_minna_2.js を確認しましょう。");
     }
   }
 
