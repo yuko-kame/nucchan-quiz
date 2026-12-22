@@ -643,6 +643,7 @@
 <script src="data_koyo_minna_2.js"></script>
 <script src="data_rousai_minna_1.js"></script>
 <script src="data_rousai_minna_2.js"></script>
+<script src="data_choushu_minna_1.js"></script>
 <script>
 (function() {
   const SERIES_LABEL = "みんなが欲しかった編";
@@ -655,6 +656,7 @@
   const SUBJECT_KOYO_2 = "雇用保険法（後半）";
   const SUBJECT_ROUSAI_1 = "労働者災害補償保険法（前半）";
   const SUBJECT_ROUSAI_2 = "労働者災害補償保険法（後半）";
+  const SUBJECT_CHOSHU_1 = "労働保険徴収法（前半）";
 
   const HTML_ESCAPE_MAP = {
     "\u0026": "\u0026amp;",
@@ -803,6 +805,7 @@
     const koyo2List = normalizeNamespacedDataset("koyo_minna_2", SUBJECT_KOYO_2);
     const rousai1List = normalizeNamespacedDataset("rousai_minna_1", SUBJECT_ROUSAI_1);
     const rousai2List = normalizeNamespacedDataset("rousai_minna_2", SUBJECT_ROUSAI_2);
+    const choshu1List = normalizeNamespacedDataset("choushu_minna_1", SUBJECT_CHOSHU_1);
 
     allQuestions = [
       ...normalizeSubjectItems(roukiList, SUBJECT_ROUKI),
@@ -810,7 +813,8 @@
       ...koyo1List,
       ...koyo2List,
       ...rousai1List,
-      ...rousai2List
+      ...rousai2List,
+      ...choshu1List
     ];
   }
 
@@ -993,7 +997,7 @@
       statusEl.textContent = `${SERIES_LABEL}：${subject} ${getSubjectQuestions(subject).length}問 読み込み済み`;
     } else {
       statusEl.textContent = "問題データをまだ読み込んでいません";
-      setNucchan("まだ問題データが読み込まれていません。data_minna_rouki.js や data_rousai_minna_1.js を確認しましょう。");
+      setNucchan("まだ問題データが読み込まれていません。data_minna_rouki.js や data_choushu_minna_1.js を確認しましょう。");
     }
   }
 
